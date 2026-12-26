@@ -2905,7 +2905,8 @@ function renderDynamicReels() {
   `;
   const userReels = videoPosts.map(v => `
     <article class="reel">
-      <video class="reel-video" src="${v.mediaUrl}" autoplay loop muted playsinline></video>
+      <video class="reel-video" src="${v.mediaUrl}" preload="auto" autoplay loop muted playsinline crossorigin="anonymous" data-reel-id="${v.id}"></video>
+      <button type="button" class="reel-mute-pill" onclick="toggleReelMute(this)" aria-label="Mute or Unmute" style="position:absolute;right:15px;top:16px;z-index:3;background:rgba(13,11,16,0.72);border:1px solid rgba(234,179,84,0.45);color:#ffd27d;padding:6px 11px;border-radius:999px;font-size:11.5px;font-weight:700">🔇 Muted</button>
       <div class="reelinfo">
         <span class="reel-badge">Reel • ${v.duration || 0}s</span>
         <strong>@${v.user}</strong>
@@ -2928,6 +2929,7 @@ function renderDynamicReels() {
     </article>
   `).join('');
   reelsContainer.innerHTML = userReels + baseReel;
+  setTimeout(syncReelsPlayback, 100);
 }
 
 async function hydrateSavedMedia() {
@@ -3305,6 +3307,41 @@ function stopAllReelsPlayback() {
   });
 }
 
+function toggleReelMute(btn) {
+  const article = btn?.closest('.reel');
+  const v = article?.querySelector('video');
+  if (!v) return;
+  v.muted = !v.muted;
+  btn.textContent = v.muted ? '🔇 Muted' : '🔊 Sound';
+  if (v.paused) v.play().catch(() => {});
+}
+
+function attachReelRecovery(v) {
+  if (!v || v.dataset.gsRecAttached) return;
+  v.dataset.gsRecAttached = '1';
+  const recover = () => {
+    if (!document.getElementById('reel')?.classList.contains('active')) return;
+    const article = v.closest('.reel');
+    const statusEl = article?.querySelector('.reel-status-msg');
+    if (v.error) {
+      if (statusEl) statusEl.textContent = '⚠️ Video codec/stream error — retry tap';
+      return;
+    }
+    try {
+      if (v.readyState >= 2 && v.paused) {
+        v.muted = true;
+        v.play().catch(() => {});
+      }
+    } catch {}
+  };
+  v.addEventListener('error', recover);
+  v.addEventListener('stalled', () => setTimeout(recover, 600));
+  v.addEventListener('waiting', () => setTimeout(recover, 900));
+  v.addEventListener('ended', () => {
+    try { v.currentTime = 0; v.play().catch(() => {}); } catch {}
+  });
+}
+
 function syncReelsPlayback() {
   const reelPageActive = document.getElementById('reel')?.classList.contains('active');
   const videos = Array.from(document.querySelectorAll('#reels video'));
@@ -3315,13 +3352,21 @@ function syncReelsPlayback() {
   const container = document.getElementById('reels');
   const cRect = container ? container.getBoundingClientRect() : null;
   videos.forEach(v => {
+    attachReelRecovery(v);
     const r = v.getBoundingClientRect();
-    const visible = !cRect || (r.top >= cRect.top - 120 && r.bottom <= cRect.bottom + 180);
+    const visible = !cRect || (r.top >= cRect.top - 140 && r.bottom <= cRect.bottom + 180);
     if (visible) {
-      v.muted = false;
+      if (v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || v.readyState === 0) {
+        try { v.load(); } catch {}
+      }
       const p = v.play();
       if (p && p.catch) {
-        p.catch(() => { v.muted = true; v.play().catch(() => {}); });
+        p.catch(() => {
+          v.muted = true;
+          const pill = v.closest('.reel')?.querySelector('.reel-mute-pill');
+          if (pill) pill.textContent = '🔇 Muted';
+          v.play().catch(() => {});
+        });
       }
     } else {
       try { v.pause(); } catch {}
@@ -3386,7 +3431,13 @@ async function createPost() {
   let mediaUrl = '';
   try {
     if (isVideo || isImage) {
-      mediaUrl = await uploadBlobToCloud(draftMedia.blob, isVideo ? 'reels' : 'posts', draftMedia.fileName);
+      let uploadBlob = draftMedia.blob;
+      let uploadName = draftMedia.fileName || (isVideo ? 'reel.mp4' : 'post.jpg');
+      if (isVideo && (!uploadBlob.type || uploadBlob.type.includes('webm'))) {
+        // Keep original blob, just ensure extension matches
+        uploadName = uploadName.replace(/\.[^.]+$/, '') + (uploadBlob.type.includes('mp4') ? '.mp4' : '.webm');
+      }
+      mediaUrl = await uploadBlobToCloud(uploadBlob, isVideo ? 'reels' : 'posts', uploadName);
       if (!mediaUrl) throw new Error('No cloud URL returned');
     }
 

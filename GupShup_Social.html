@@ -2903,9 +2903,10 @@ function renderDynamicReels() {
       </div>
     </article>
   `;
-  const userReels = videoPosts.map(v => `
-    <article class="reel">
-      <video class="reel-video" onclick="this.muted=false;this.play().catch(()=>{})" src="${v.mediaUrl}" preload="auto" autoplay loop playsinline data-reel-id="${v.id}"></video>
+  const userReels = videoPosts.map((v, i) => `
+    <article class="reel" data-reel-index="${i}">
+      <video class="reel-video" onclick="this.muted=false;this.play().catch(()=>{})" data-src="${v.mediaUrl}" src="${i === 0 ? v.mediaUrl : ''}" preload="${i <= 1 ? 'auto' : 'metadata'}" loop playsinline data-reel-id="${v.id}"></video>
+      <div class="reel-diag" style="position:absolute;left:14px;top:14px;z-index:3;font-size:11px;color:#ffd27d;background:rgba(13,11,16,0.72);padding:4px 9px;border-radius:999px;border:1px solid rgba(234,179,84,0.35);display:none"></div>
       <div class="reelinfo">
         <span class="reel-badge">Reel • ${v.duration || 0}s</span>
         <strong>@${v.user}</strong>
@@ -3334,22 +3335,62 @@ function attachReelRecovery(v) {
 
 function syncReelsPlayback() {
   const reelPageActive = document.getElementById('reel')?.classList.contains('active');
-  const videos = Array.from(document.querySelectorAll('#reels video'));
+  const container = document.getElementById('reels');
+  const articles = Array.from(document.querySelectorAll('#reels .reel'));
   if (!reelPageActive) {
-    videos.forEach(v => { try { v.pause(); } catch {} });
+    articles.forEach(art => {
+      const v = art.querySelector('video');
+      if (v) { try { v.pause(); } catch {} }
+    });
     return;
   }
-  const container = document.getElementById('reels');
   const cRect = container ? container.getBoundingClientRect() : null;
-  videos.forEach(v => {
+  let activeIdx = 0;
+  let bestOverlap = -1;
+  articles.forEach((art, i) => {
+    const r = art.getBoundingClientRect();
+    const overlap = cRect
+      ? Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top))
+      : 1;
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      activeIdx = i;
+    }
+  });
+
+  articles.forEach((art, i) => {
+    const v = art.querySelector('video');
+    const diag = art.querySelector('.reel-diag');
+    if (!v) return;
     attachReelRecovery(v);
-    const r = v.getBoundingClientRect();
-    const visible = !cRect || (r.top >= cRect.top - 140 && r.bottom <= cRect.bottom + 180);
-    if (visible) {
-      if (v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || v.readyState === 0) {
-        try { v.load(); } catch {}
+
+    const dataSrc = v.dataset.src || v.getAttribute('src') || '';
+    const isNear = Math.abs(i - activeIdx) <= 1;
+
+    if (isNear && dataSrc && v.getAttribute('src') !== dataSrc) {
+      v.setAttribute('src', dataSrc);
+      v.load();
+    } else if (!isNear && v.getAttribute('src')) {
+      try {
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      } catch {}
+    }
+
+    if (i === activeIdx) {
+      if (diag) {
+        diag.style.display = 'block';
+        diag.textContent = '⏳ Loading reel...';
       }
-      v.muted = false;
+      v.oncanplay = () => { if (diag) diag.style.display = 'none'; };
+      v.onerror = () => {
+        if (diag) {
+          diag.style.display = 'block';
+          diag.textContent = '⚠️ Video stream/codec unsupported (R2 MP4 H.264 + Range check)';
+        }
+      };
+      v.muted = true;
       const p = v.play();
       if (p && p.catch) {
         p.catch(() => {

@@ -1841,6 +1841,82 @@ body.theme-tiranga .switch input:checked + .slider {
   font-weight: 800;
 }
 
+
+.nav-msg-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  font-size: 10.5px;
+  font-weight: 900;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--bg);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+  line-height: 1;
+}
+.nav-msg-badge.show { display: inline-flex; }
+.story-viewer-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #07060a;
+  align-items: center;
+  justify-content: center;
+}
+.story-viewer-modal.show { display: flex; }
+.story-viewer-card {
+  width: min(100%, 480px);
+  height: 100dvh;
+  position: relative;
+  background: #0d0b10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+}
+.story-viewer-media {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 84px;
+  overflow: hidden;
+}
+.story-viewer-media img, .story-viewer-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.story-viewer-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(0,0,0,0.72), transparent);
+  padding: 8px 4px;
+}
+.story-viewer-caption {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  background: rgba(13,11,16,0.72);
+  border: 1px solid rgba(234,179,84,0.3);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  color: var(--platinum);
+}
+
 </style>
 </head>
 <body class="theme-gold">
@@ -2007,11 +2083,12 @@ body.theme-tiranga .switch input:checked + .slider {
         <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/>
       </svg>
     </button>
-    <button class="nav" onclick="openPage('chat',this)" aria-label="Messages">
+    <button class="nav" id="navChatBtn" onclick="openPage('chat',this)" aria-label="Messages">
       <svg class="icon-chat" viewBox="0 0 24 24">
         <line x1="22" y1="3" x2="9.2" y2="12.8"/>
         <polygon points="22 3 15 21 9.2 12.8 2 9 22 3"/>
       </svg>
+      <span class="nav-msg-badge" id="navMsgBadge">0</span>
     </button>
     <button class="nav" onclick="openPage('search',this)" aria-label="Search">
       <svg class="icon-search" viewBox="0 0 24 24">
@@ -2158,7 +2235,10 @@ body.theme-tiranga .switch input:checked + .slider {
 
     <input id="newEmoji" placeholder="Emoji (optional, agar photo nahi hai)" value="💛">
     <textarea id="newCaption" placeholder="Write a caption..."></textarea>
-    <button class="primary" id="shareMediaBtn" onclick="createPost()">Share Post</button>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="primary" style="margin-top:0;flex:1" id="shareMediaBtn" onclick="createPost()">Share Post</button>
+      <button class="secondary" style="flex:1;padding:14px;border-radius:11px;font-weight:800" id="shareStoryBtn" onclick="createStory()">+ Add Story (24h)</button>
+    </div>
     <div class="storage-note" id="storageStatusText">Storage: IndexedDB Ready (Photo → Post, Video ≤60s → Reels)</div>
   </div>
 </div>
@@ -2904,8 +2984,8 @@ function renderDynamicReels() {
     </article>
   `;
   const userReels = videoPosts.map((v, i) => `
-    <article class="reel" data-reel-index="${i}">
-      <video class="reel-video" onclick="this.muted=false;this.play().catch(()=>{})" data-src="${v.mediaUrl}" src="${i === 0 ? v.mediaUrl : ''}" preload="${i <= 1 ? 'auto' : 'metadata'}" loop playsinline data-reel-id="${v.id}"></video>
+    <article class="reel" data-reel-index="${i}" onclick="gsToggleReelMuteOnTap(event, this)">
+      <video class="reel-video" data-src="${v.mediaUrl}" src="${i === 0 ? v.mediaUrl : ''}" preload="${i <= 1 ? 'auto' : 'metadata'}" loop playsinline data-reel-id="${v.id}"></video>
       <div class="reel-diag" style="position:absolute;left:14px;top:14px;z-index:3;font-size:11px;color:#ffd27d;background:rgba(13,11,16,0.72);padding:4px 9px;border-radius:999px;border:1px solid rgba(234,179,84,0.35);display:none"></div>
       <div class="reelinfo">
         <span class="reel-badge">Reel • ${v.duration || 0}s</span>
@@ -2963,6 +3043,7 @@ function startCloudLiveSync() {
   if (cloudSyncTimer) clearInterval(cloudSyncTimer);
   cloudSyncTimer = setInterval(async () => {
     await gsSyncFollowsFromFirebase();
+    await gsRefreshStoriesFromFirebase();
     await gsRefreshMessageThreadsList();
     syncProfileUI();
     hydrateSavedMedia();
@@ -3029,25 +3110,160 @@ function updateActivityUI() {
   renderChats();
 }
 
+let gsActiveStoriesMap = {}; // canonUserId -> latest active story (<24h)
+
+async function gsRefreshStoriesFromFirebase() {
+  const dbUrl = gsGetDbBaseUrl();
+  if (!dbUrl) return;
+  try {
+    const res = await fetch(`${dbUrl}/gupshup_social/stories.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const raw = await res.json();
+    const now = Date.now();
+    const cutoff = now - 24 * 60 * 60 * 1000;
+    const nextMap = {};
+    if (raw && typeof raw === 'object') {
+      Object.values(raw).forEach(st => {
+        if (!st || typeof st !== 'object') return;
+        const uid = gsCanonId(st.ownerId || st.user);
+        const created = Number(st.createdAt || 0);
+        if (!uid || created < cutoff) return;
+        if (!nextMap[uid] || created > (nextMap[uid].createdAt || 0)) {
+          nextMap[uid] = { ...st, ownerId: uid, createdAt: created };
+        }
+      });
+    }
+    gsActiveStoriesMap = nextMap;
+    renderStories();
+  } catch {}
+}
+
+async function createStory() {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl && !cfg.uploadEndpoint) {
+    showToast('Pehle Settings → Cloud Storage me Firebase/API URL set karein ☁️');
+    openCloudConfigModal();
+    return;
+  }
+  const emoji = document.getElementById('newEmoji').value || '✨';
+  const caption = document.getElementById('newCaption').value || 'My Story ✨';
+  const isVideo = draftMedia.type === 'video' && draftMedia.blob;
+  const isImage = draftMedia.type === 'image' && draftMedia.blob;
+  const mediaType = isVideo ? 'video' : (isImage ? 'image' : 'emoji');
+
+  const btn = document.getElementById('shareStoryBtn');
+  const prevText = btn ? btn.innerText : '+ Add Story (24h)';
+  if (btn) { btn.disabled = true; btn.innerText = 'Posting Story...'; }
+
+  try {
+    let mediaUrl = '';
+    if (isVideo || isImage) {
+      mediaUrl = await uploadBlobToCloud(draftMedia.blob, 'stories', draftMedia.fileName || (isVideo ? 'story.mp4' : 'story.jpg'));
+      if (!mediaUrl) throw new Error('Story upload failed');
+    }
+    const meKey = gsCanonId(currentUser.userId);
+    const storyId = 'story_' + meKey + '_' + Date.now();
+    const record = {
+      id: storyId,
+      ownerId: meKey,
+      user: currentUser.userId,
+      mediaType,
+      emoji,
+      mediaUrl,
+      caption,
+      createdAt: Date.now()
+    };
+    const res = await fetch(`${cfg.dbUrl}/gupshup_social/stories/${encodeURIComponent(storyId)}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(record)
+    });
+    if (!res.ok) throw new Error('DB write failed');
+    document.getElementById('newCaption').value = '';
+    document.getElementById('mediaFileInput').value = '';
+    closeUpload();
+    await gsRefreshStoriesFromFirebase();
+    showToast('Story lag gayi (24h) ✨');
+  } catch {
+    showToast('Story upload failed — Cloud check karein');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = prevText; }
+  }
+}
+
+function openStoryViewer(canonUid) {
+  const st = gsActiveStoriesMap[gsCanonId(canonUid)];
+  if (!st) return;
+  const modal = document.getElementById('storyViewerModal');
+  const mediaBox = document.getElementById('storyViewerMedia');
+  const capEl = document.getElementById('storyViewerCaption');
+  const userEl = document.getElementById('storyViewerUser');
+  const timeEl = document.getElementById('storyViewerTime');
+  const avEl = document.getElementById('storyViewerAvatar');
+
+  const acc = loadAccounts().find(a => gsCanonId(a.userId) === gsCanonId(canonUid)) ||
+              realUsers.find(u => gsCanonId(u.userId) === gsCanonId(canonUid));
+  const dispName = (acc && acc.name) || st.user || canonUid;
+  renderAvatarContent(avEl, (acc && acc.avatar) || '', dispName);
+  userEl.textContent = '@' + (st.user || canonUid);
+
+  const mins = Math.max(1, Math.floor((Date.now() - (st.createdAt || Date.now())) / 60000));
+  timeEl.textContent = mins < 60 ? `${mins}m ago` : `${Math.floor(mins / 60)}h ago`;
+
+  if (st.mediaType === 'video' && st.mediaUrl) {
+    mediaBox.innerHTML = `<video src="${st.mediaUrl}" autoplay playsinline controls></video>`;
+  } else if (st.mediaType === 'image' && st.mediaUrl) {
+    mediaBox.innerHTML = `<img src="${st.mediaUrl}" alt="Story">`;
+  } else {
+    mediaBox.innerHTML = `<div>${st.emoji || '✨'}</div>`;
+  }
+  capEl.textContent = st.caption || '';
+  capEl.style.display = st.caption ? 'block' : 'none';
+  modal.classList.add('show');
+}
+
+function closeStoryViewer() {
+  const modal = document.getElementById('storyViewerModal');
+  if (!modal) return;
+  modal.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
+  modal.classList.remove('show');
+}
+
 function renderStories() {
+  const meKey = gsCanonId(currentUser.userId);
+  const myStory = gsActiveStoriesMap[meKey] || null;
   const yourStoryDot = (showActivityStatus && currentUser.online) ? `<span class="active-dot"></span>` : '';
-  const realStoriesHtml = realUsers.map(u => `
-    <div class="story">
-      <div class="ring">
-        <div class="story-inner">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : u.name[0].toUpperCase()}</div>
-        ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
+
+  // Only show stories for users whom currentUser FOLLOWS AND who have an active (<24h) story
+  const followingSet = loadFollowingSet();
+  const visibleStoryUsers = realUsers.filter(u => {
+    const uid = gsCanonId(u.userId);
+    return uid && uid !== meKey && followingSet.has(uid) && Boolean(gsActiveStoriesMap[uid]);
+  });
+
+  const realStoriesHtml = visibleStoryUsers.map(u => {
+    const uid = gsCanonId(u.userId);
+    return `
+      <div class="story" onclick="openStoryViewer('${uid}')">
+        <div class="ring">
+          <div class="story-inner">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : (u.name || uid)[0].toUpperCase()}</div>
+          ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
+        </div>
+        <div>${u.handle || uid}</div>
       </div>
-      <div>${u.handle}</div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
+
+  const myRingStyle = myStory ? '' : 'background:var(--line);box-shadow:none;';
+  const myClick = myStory ? `openStoryViewer('${meKey}')` : 'openUpload()';
 
   document.getElementById('stories').innerHTML = `
-    <div class="story" onclick="openUpload()">
-      <div class="ring">
+    <div class="story" onclick="${myClick}">
+      <div class="ring" style="${myRingStyle}">
         <div class="story-inner">${currentUser.avatar ? `<img src="${currentUser.avatar}" alt="Story">` : "+"}</div>
         ${yourStoryDot}
       </div>
-      <div>Your Story</div>
+      <div>${myStory ? 'Your Story' : 'Add Story'}</div>
     </div>
     ${realStoriesHtml}
   `;
@@ -3307,20 +3523,43 @@ function stopAllReelsPlayback() {
   });
 }
 
+let gsReelUserMuted = false;
+
+function gsApplyMuteStateToAllReels() {
+  document.querySelectorAll('#reels video').forEach(vid => {
+    try { vid.muted = gsReelUserMuted; } catch {}
+  });
+}
+
+function gsToggleReelMuteOnTap(event, article) {
+  if (event && event.target && event.target.closest('.reeltools, .reelinfo, button')) return;
+  gsReelUserMuted = !gsReelUserMuted;
+  gsApplyMuteStateToAllReels();
+  const v = article ? article.querySelector('video') : null;
+  if (v) {
+    v.muted = gsReelUserMuted;
+    if (v.paused) v.play().catch(() => {});
+  }
+  showToast(gsReelUserMuted ? 'Muted 🔇 (Tap again to unmute)' : 'Unmuted 🔊 (Tap again to mute)');
+}
+
 function attachReelRecovery(v) {
   if (!v || v.dataset.gsRecAttached) return;
   v.dataset.gsRecAttached = '1';
   const recover = () => {
     if (!document.getElementById('reel')?.classList.contains('active')) return;
     const article = v.closest('.reel');
-    const statusEl = article?.querySelector('.reel-status-msg');
+    const diag = article?.querySelector('.reel-diag');
     if (v.error) {
-      if (statusEl) statusEl.textContent = '⚠️ Video codec/stream error — retry tap';
+      if (diag) {
+        diag.style.display = 'block';
+        diag.textContent = '⚠️ Video stream/codec unsupported (R2 MP4 H.264 + Range check)';
+      }
       return;
     }
     try {
       if (v.readyState >= 2 && v.paused) {
-        v.muted = true;
+        v.muted = gsReelUserMuted;
         v.play().catch(() => {});
       }
     } catch {}
@@ -3329,7 +3568,11 @@ function attachReelRecovery(v) {
   v.addEventListener('stalled', () => setTimeout(recover, 600));
   v.addEventListener('waiting', () => setTimeout(recover, 900));
   v.addEventListener('ended', () => {
-    try { v.currentTime = 0; v.play().catch(() => {}); } catch {}
+    try {
+      v.muted = gsReelUserMuted;
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    } catch {}
   });
 }
 
@@ -3390,12 +3633,14 @@ function syncReelsPlayback() {
           diag.textContent = '⚠️ Video stream/codec unsupported (R2 MP4 H.264 + Range check)';
         }
       };
-      v.muted = true;
+      v.muted = gsReelUserMuted;
       const p = v.play();
       if (p && p.catch) {
         p.catch(() => {
-          v.muted = true;
-          v.play().catch(() => {});
+          // Keep user's mute preference; only retry play if ready
+          if (!gsReelUserMuted) {
+            // Wait for user tap to unlock audio instead of silently muting forever
+          }
         });
       }
     } else {
@@ -3516,6 +3761,35 @@ async function createPost() {
 
 let gsMessageThreadsMeta = {}; // peerCanonId -> { lastText, lastAt, unreadFromPeer }
 
+let gsLastReadThreadAt = {}; // peerCanonId -> timestamp when user last viewed that chat
+
+function gsMarkThreadRead(peerId) {
+  const k = gsCanonId(peerId);
+  if (!k) return;
+  gsLastReadThreadAt[k] = Date.now();
+  if (gsMessageThreadsMeta[k]) {
+    gsMessageThreadsMeta[k].unreadFromPeer = 0;
+  }
+  gsUpdateBottomMsgBadge();
+  renderChats();
+}
+
+function gsUpdateBottomMsgBadge() {
+  const badge = document.getElementById('navMsgBadge');
+  if (!badge) return;
+  let totalUnread = 0;
+  Object.values(gsMessageThreadsMeta).forEach(m => {
+    if (m && m.unreadFromPeer > 0) totalUnread += Number(m.unreadFromPeer);
+  });
+  if (totalUnread > 0) {
+    badge.textContent = totalUnread > 99 ? '99+' : String(totalUnread);
+    badge.classList.add('show');
+  } else {
+    badge.textContent = '0';
+    badge.classList.remove('show');
+  }
+}
+
 async function gsRefreshMessageThreadsList() {
   const dbUrl = gsGetDbBaseUrl();
   const meKey = gsCanonId(currentUser.userId);
@@ -3526,6 +3800,7 @@ async function gsRefreshMessageThreadsList() {
     const threadsObj = await res.json();
     if (!threadsObj || typeof threadsObj !== 'object') {
       gsMessageThreadsMeta = {};
+      gsUpdateBottomMsgBadge();
       renderChats();
       return;
     }
@@ -3546,15 +3821,22 @@ async function gsRefreshMessageThreadsList() {
       msgs.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
       const last = msgs[msgs.length - 1];
       const activeOpen = document.getElementById('chatView')?.classList.contains('show') && gsCanonId(activeChatPeerId) === peerKey;
-      const unread = (!activeOpen && gsCanonId(last.senderId) === peerKey) ? 1 : 0;
+      if (activeOpen) {
+        gsLastReadThreadAt[peerKey] = Date.now();
+      }
+      const seenAt = Number(gsLastReadThreadAt[peerKey] || 0);
+      const unreadCount = activeOpen
+        ? 0
+        : msgs.filter(m => gsCanonId(m.senderId) === peerKey && Number(m.createdAt || 0) > seenAt).length;
 
       nextMeta[peerKey] = {
         lastText: String(last.text || ''),
         lastAt: Number(last.createdAt || 0),
-        unreadFromPeer: unread
+        unreadFromPeer: unreadCount
       };
     });
     gsMessageThreadsMeta = nextMeta;
+    gsUpdateBottomMsgBadge();
     renderChats();
   } catch {}
 }
@@ -3624,8 +3906,8 @@ function renderChats(list = realUsers) {
       ? meta.lastText.replace(/</g, '&lt;').replace(/>/g, '&gt;')
       : `@${safeId}`;
     const timeLabel = meta && meta.lastAt ? gsFormatMsgTime(meta.lastAt) : '';
-    const unreadBadge = meta && meta.unreadFromPeer
-      ? `<span style="background:var(--gold-grad);color:var(--accent-ink);font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px">New</span>`
+    const unreadBadge = (meta && meta.unreadFromPeer > 0)
+      ? `<span style="background:var(--gold-grad);color:var(--accent-ink);font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px">${meta.unreadFromPeer}</span>`
       : '';
 
     return `
@@ -3915,6 +4197,7 @@ function openChatFromProfileModal() {
   activeChatPeerId = targetId;
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatView').classList.add('show');
+  gsMarkThreadRead(activeChatPeerId);
   startChatPolling(activeChatPeerId);
 }
 
@@ -3988,6 +4271,7 @@ function openChat(i) {
   document.getElementById('chatUserStatus').style.color = u.online ? 'var(--green)' : 'var(--muted)';
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatView').classList.add('show');
+  gsMarkThreadRead(activeChatPeerId);
   startChatPolling(activeChatPeerId);
 }
 
@@ -4508,7 +4792,8 @@ try {
   renderNotifications();
   syncCloudUI();
   gsRefreshLiveUsersFromFirebase();
-  gsSyncFollowsFromFirebase();
+  gsSyncFollowsFromFirebase().then(() => gsRefreshStoriesFromFirebase());
+  gsRefreshMessageThreadsList();
   hydrateSavedMedia();
   syncCloudAccountsAndPresence();
   startCloudLiveSync();
@@ -5205,6 +5490,7 @@ function openDirectChatById(userId) {
   activeChatPeerId = cleanId;
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatView').classList.add('show');
+  gsMarkThreadRead(activeChatPeerId);
   startChatPolling(activeChatPeerId);
 }
 
@@ -5321,6 +5607,24 @@ async function gsTranscodeReelToH264Mp4(blob, fileName, onProgress) {
       <button type="button" class="secondary" onclick="openChatFromProfileModal()">Message</button>
     </div>
     <div id="viewUserMediaArea"></div>
+  </div>
+</div>
+
+
+<div class="story-viewer-modal" id="storyViewerModal" onclick="if(event.target===this)closeStoryViewer()">
+  <div class="story-viewer-card">
+    <div class="story-viewer-media" id="storyViewerMedia"></div>
+    <div class="story-viewer-top">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar" id="storyViewerAvatar" style="width:36px;height:36px">U</div>
+        <div>
+          <strong id="storyViewerUser" style="display:block;font-size:13.5px;color:#fff">@user</strong>
+          <small id="storyViewerTime" style="font-size:11px;color:var(--gold-bright)">Active Story</small>
+        </div>
+      </div>
+      <button type="button" class="iconbtn" onclick="closeStoryViewer()" style="font-size:24px;color:#fff">✕</button>
+    </div>
+    <div class="story-viewer-caption" id="storyViewerCaption"></div>
   </div>
 </div>
 

@@ -3518,7 +3518,12 @@ function updateHeaderTitle(pageId) {
 
 function stopAllReelsPlayback() {
   document.querySelectorAll('#reels video').forEach(v => {
-    try { v.pause(); v.currentTime = 0; } catch {}
+    try {
+      v.muted = true;
+      v.volume = 0;
+      v.pause();
+      v.currentTime = 0;
+    } catch {}
   });
 }
 
@@ -3580,10 +3585,7 @@ function syncReelsPlayback() {
   const container = document.getElementById('reels');
   const articles = Array.from(document.querySelectorAll('#reels .reel'));
   if (!reelPageActive) {
-    articles.forEach(art => {
-      const v = art.querySelector('video');
-      if (v) { try { v.pause(); } catch {} }
-    });
+    stopAllReelsPlayback();
     return;
   }
   const cRect = container ? container.getBoundingClientRect() : null;
@@ -3614,12 +3616,12 @@ function syncReelsPlayback() {
       if (v.readyState === 0 && dataSrc) {
         try { v.load(); } catch {}
       }
+      v.volume = 1;
       v.muted = gsReelUserMuted;
       const tryPlay = () => {
         const p = v.play();
         if (p && p.catch) {
           p.catch(() => {
-            // Browser autoplay with sound blocked until user taps; retry muted only if paused
             if (v.paused && !gsReelUserMuted) {
               v.muted = true;
               v.play().catch(() => {});
@@ -3637,7 +3639,11 @@ function syncReelsPlayback() {
         }, { once: true });
       }
     } else {
-      try { v.pause(); } catch {}
+      try {
+        v.muted = true;
+        v.volume = 0;
+        v.pause();
+      } catch {}
     }
   });
 }
@@ -5440,9 +5446,18 @@ async function deleteCloudItem(itemId) {
   showToast('Deleted 🗑️');
 }
 
+let gsReelScrollTimer = null;
 document.getElementById('reels')?.addEventListener('scroll', () => {
-  setTimeout(syncReelsPlayback, 120);
+  document.querySelectorAll('#reels video').forEach(v => {
+    try { v.muted = true; v.volume = 0; } catch {}
+  });
+  if (gsReelScrollTimer) clearTimeout(gsReelScrollTimer);
+  gsReelScrollTimer = setTimeout(syncReelsPlayback, 90);
 }, { passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopAllReelsPlayback();
+  else setTimeout(syncReelsPlayback, 120);
+});
 
 
 (function enableAccountModalWheelScroll() {

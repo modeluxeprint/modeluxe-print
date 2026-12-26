@@ -1264,6 +1264,296 @@ body.theme-tiranga .switch input:checked + .slider {
   margin-bottom: 8px;
 }
 
+
+/* Video-inspired Auth / OTP Flow (Adapted to GupShup Theme) */
+.gs-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-grad);
+  padding: 0;
+}
+.gs-auth-overlay.show { display: flex; }
+.gs-auth-card {
+  width: 100%;
+  max-width: 520px;
+  height: 100dvh;
+  background: var(--bg);
+  position: relative;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+.gs-auth-hero {
+  position: relative;
+  height: 225px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #2b1838 0%, #5c2564 48%, #c87d28 100%);
+  overflow: hidden;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.gs-auth-hero::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 210, 125, 0.35), transparent 45%),
+    radial-gradient(circle at 82% 20%, rgba(225, 75, 123, 0.45), transparent 48%),
+    radial-gradient(circle at 55% 95%, var(--bg) 18%, transparent 55%);
+  animation: gsWaveShift 7s ease-in-out infinite alternate;
+}
+@keyframes gsWaveShift {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-10px) scale(1.05); }
+}
+.gs-auth-hero > * { position: relative; z-index: 1; }
+.gs-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 850;
+  font-size: 18px;
+  color: #fff;
+}
+.gs-auth-logo-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 17px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+}
+.gs-auth-body {
+  flex: 1;
+  padding: 22px 22px 30px;
+  display: flex;
+  flex-direction: column;
+}
+.gs-auth-step { display: none; flex-direction: column; flex: 1; }
+.gs-auth-step.active { display: flex; }
+.gs-auth-title {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 850;
+  letter-spacing: -0.6px;
+  color: var(--text);
+}
+.gs-auth-sub {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.gs-field-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 10px 0 6px;
+}
+.gs-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 0 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.gs-input-wrap:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(234, 179, 84, 0.16);
+}
+.gs-input-wrap input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  padding: 13px 0;
+  outline: none;
+  font-size: 14.5px;
+}
+.gs-link-btn {
+  background: none;
+  color: var(--gold-bright);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 0;
+  align-self: flex-end;
+  margin-top: 4px;
+}
+.gs-auth-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  font-weight: 850;
+  font-size: 15px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.gs-auth-btn:disabled { opacity: 0.65; }
+.gs-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 22px 0 14px;
+}
+.gs-divider::before, .gs-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.gs-social-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.gs-social-btn {
+  height: 46px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--platinum);
+}
+.gs-auth-footer {
+  margin-top: auto;
+  padding-top: 22px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.gs-auth-footer button {
+  color: var(--gold-bright);
+  font-weight: 800;
+  margin-left: 4px;
+}
+.gs-topbar-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold-bright);
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 14px;
+  align-self: flex-start;
+}
+.gs-center-hero {
+  text-align: center;
+  margin: 6px 0 18px;
+}
+.gs-mail-badge {
+  width: 78px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  box-shadow: 0 12px 26px rgba(234, 179, 84, 0.28);
+}
+.gs-otp-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+.gs-otp-box {
+  height: 52px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 850;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  outline: none;
+}
+.gs-otp-box:focus {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 3px rgba(234, 179, 84, 0.18);
+}
+.gs-otp-box.err {
+  border-color: var(--rose);
+  color: #ff8fa8;
+  animation: gsShake 0.28s ease;
+}
+@keyframes gsShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+.gs-resend-text {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.gs-resend-text button { color: var(--gold-bright); font-weight: 800; }
+.gs-loader-ring {
+  width: 78px;
+  height: 78px;
+  margin: 26px auto 18px;
+  border-radius: 50%;
+  border: 5px solid transparent;
+  border-top-color: var(--gold-bright);
+  border-right-color: var(--rose);
+  animation: gsSpin 0.85s linear infinite;
+}
+@keyframes gsSpin { to { transform: rotate(360deg); } }
+.gs-verified-hex {
+  width: 82px;
+  height: 82px;
+  margin: 18px auto 14px;
+  border-radius: 22px;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  font-size: 38px;
+  font-weight: 900;
+  box-shadow: 0 14px 30px rgba(234, 179, 84, 0.35);
+}
+.gs-auth-err {
+  color: #ff7b9c;
+  font-size: 12.5px;
+  min-height: 18px;
+  margin-top: 6px;
+  text-align: center;
+}
+.gs-demo-hint {
+  font-size: 11.5px;
+  color: var(--gold-bright);
+  background: rgba(234, 179, 84, 0.12);
+  border: 1px solid rgba(234, 179, 84, 0.3);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
 </style>
 </head>
 <body class="theme-gold">
@@ -1446,6 +1736,113 @@ body.theme-tiranga .switch input:checked + .slider {
       <div class="nav-avatar" id="bottomAvatar">G</div>
     </button>
   </nav>
+</div>
+
+
+<!-- GupShup Login & OTP Verification Flow -->
+<div class="gs-auth-overlay" id="gsAuthOverlay" aria-modal="true" role="dialog">
+  <div class="gs-auth-card">
+    <!-- Step 1: Welcome Back / Sign Up -->
+    <div class="gs-auth-step active" id="authStepLogin">
+      <div class="gs-auth-hero">
+        <div class="gs-auth-brand">
+          <div class="gs-auth-logo-badge">G</div>
+          <span>GupShup Social</span>
+        </div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.82)">Email OTP Verification • Isolated Cloud</div>
+      </div>
+      <div class="gs-auth-body">
+        <h1 class="gs-auth-title" id="authHeading">Welcome Back</h1>
+        <p class="gs-auth-sub" id="authSub">Pick up right where you left off.</p>
+
+        <div id="authNameWrap" style="display:none">
+          <div class="gs-field-label">Display Name</div>
+          <div class="gs-input-wrap">
+            <input id="authNameInput" type="text" placeholder="Your Name">
+          </div>
+        </div>
+
+        <div class="gs-field-label">Email</div>
+        <div class="gs-input-wrap">
+          <span style="color:var(--muted)">✉</span>
+          <input id="authEmailInput" type="email" placeholder="name@example.com" autocomplete="email">
+        </div>
+
+        <div class="gs-field-label">Password</div>
+        <div class="gs-input-wrap">
+          <span style="color:var(--muted)">🔒</span>
+          <input id="authPassInput" type="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button type="button" class="gs-link-btn" onclick="gsSendOtpFlow(true)">Forgot password?</button>
+
+        <div class="gs-auth-err" id="authLoginErr"></div>
+        <button type="button" class="gs-auth-btn" id="authSubmitBtn" onclick="gsSendOtpFlow(false)">Log in</button>
+
+        <div class="gs-divider">or continue with</div>
+        <div class="gs-social-row">
+          <button type="button" class="gs-social-btn" onclick="gsQuickProvider('Google')">G</button>
+          <button type="button" class="gs-social-btn" onclick="gsQuickProvider('Apple')"></button>
+          <button type="button" class="gs-social-btn" onclick="gsQuickProvider('GitHub')">GH</button>
+          <button type="button" class="gs-social-btn" onclick="gsQuickProvider('Guest')">ID</button>
+        </div>
+
+        <div class="gs-auth-footer">
+          <span id="authSwitchText">New here?</span>
+          <button type="button" id="authSwitchBtn" onclick="gsToggleSignupMode()">Sign up</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Check Your Email (6-digit OTP) -->
+    <div class="gs-auth-step" id="authStepOtp">
+      <div class="gs-auth-body">
+        <button type="button" class="gs-topbar-back" onclick="gsBackToLogin()">‹ Back</button>
+        <div class="gs-center-hero">
+          <div class="gs-mail-badge">✉</div>
+          <h2 class="gs-auth-title" id="otpHeading" style="font-size:26px">Check your email</h2>
+          <p class="gs-auth-sub" style="margin-bottom:10px">Enter the code sent to<br><strong id="otpEmailDisplay" style="color:var(--text)">user@example.com</strong></p>
+          <div class="gs-demo-hint" id="otpDemoHint">OTP: ------</div>
+        </div>
+
+        <div class="gs-otp-row" id="gsOtpRow">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 1">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 2">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 3">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 4">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 5">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 6">
+        </div>
+
+        <div class="gs-auth-err" id="otpErrText"></div>
+        <div class="gs-resend-text">
+          <span id="otpTimerText">Resend code in 30s</span>
+          <button type="button" id="otpResendBtn" onclick="gsResendOtp()" style="display:none;margin-left:6px">Resend</button>
+        </div>
+        <button type="button" class="gs-auth-btn" onclick="gsVerifyOtpCode()">Verify Code</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Checking Your Code -->
+    <div class="gs-auth-step" id="authStepChecking">
+      <div class="gs-auth-body" style="justify-content:center;align-items:center;text-align:center">
+        <div class="gs-mail-badge">✉</div>
+        <h2 class="gs-auth-title" style="font-size:25px">Checking your code</h2>
+        <div class="gs-loader-ring"></div>
+        <p class="gs-auth-sub">Verifying your 6-digit code...</p>
+      </div>
+    </div>
+
+    <!-- Step 4: You're Verified -->
+    <div class="gs-auth-step" id="authStepVerified">
+      <div class="gs-auth-body" style="justify-content:center;align-items:center;text-align:center">
+        <div class="gs-mail-badge">✉</div>
+        <h2 class="gs-auth-title" style="font-size:26px">You're verified</h2>
+        <p class="gs-auth-sub">Your email is confirmed.</p>
+        <div class="gs-verified-hex">✓</div>
+        <button type="button" class="gs-auth-btn" onclick="gsCompleteLogin()">Back to log in</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Create Post Modal (2 Options: Camera + Upload Photo / 60s Video) -->
@@ -3184,6 +3581,235 @@ syncCloudUI();
 hydrateSavedMedia();
 syncCloudAccountsAndPresence();
 startCloudLiveSync();
+
+// Video-inspired Auth & 6-digit OTP Gate (GupShup-Social isolated)
+const GS_AUTH_SESSION_KEY = 'gupshup_auth_verified_v1';
+const GS_AUTH_USERS_KEY = 'gupshup_auth_users_v1';
+let gsPendingAuth = { email: '', name: '', code: '', isSignup: false, isReset: false };
+let gsOtpTimerId = null;
+
+function gsLoadAuthUsers() {
+  try { return JSON.parse(localStorage.getItem(GS_AUTH_USERS_KEY) || '{}'); } catch { return {}; }
+}
+function gsSaveAuthUsers(map) {
+  localStorage.setItem(GS_AUTH_USERS_KEY, JSON.stringify(map));
+}
+
+function gsShowAuthStep(stepId) {
+  ['authStepLogin', 'authStepOtp', 'authStepChecking', 'authStepVerified'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', id === stepId);
+  });
+}
+
+function gsOpenAuthGate(force = false) {
+  const overlay = document.getElementById('gsAuthOverlay');
+  if (!overlay) return;
+  if (!force && sessionStorage.getItem(GS_AUTH_SESSION_KEY) === '1') {
+    overlay.classList.remove('show');
+    return;
+  }
+  gsShowAuthStep('authStepLogin');
+  overlay.classList.add('show');
+}
+
+function gsToggleSignupMode() {
+  gsPendingAuth.isSignup = !gsPendingAuth.isSignup;
+  document.getElementById('authHeading').textContent = gsPendingAuth.isSignup ? 'Create Account' : 'Welcome Back';
+  document.getElementById('authSub').textContent = gsPendingAuth.isSignup
+    ? 'Join GupShup Social with email OTP.'
+    : 'Pick up right where you left off.';
+  document.getElementById('authNameWrap').style.display = gsPendingAuth.isSignup ? 'block' : 'none';
+  document.getElementById('authSwitchText').textContent = gsPendingAuth.isSignup ? 'Already have an account?' : 'New here?';
+  document.getElementById('authSwitchBtn').textContent = gsPendingAuth.isSignup ? 'Log in' : 'Sign up';
+  document.getElementById('authLoginErr').textContent = '';
+}
+
+function gsBackToLogin() {
+  if (gsOtpTimerId) { clearInterval(gsOtpTimerId); gsOtpTimerId = null; }
+  gsShowAuthStep('authStepLogin');
+}
+
+function gsStartOtpCountdown(sec = 30) {
+  if (gsOtpTimerId) clearInterval(gsOtpTimerId);
+  const txt = document.getElementById('otpTimerText');
+  const btn = document.getElementById('otpResendBtn');
+  let rem = sec;
+  btn.style.display = 'none';
+  txt.textContent = `Resend code in ${rem}s`;
+  gsOtpTimerId = setInterval(() => {
+    rem -= 1;
+    if (rem <= 0) {
+      clearInterval(gsOtpTimerId);
+      gsOtpTimerId = null;
+      txt.textContent = "Didn't get it?";
+      btn.style.display = 'inline';
+    } else {
+      txt.textContent = `Resend code in ${rem}s`;
+    }
+  }, 1000);
+}
+
+function gsBindOtpInputs() {
+  const boxes = Array.from(document.querySelectorAll('#gsOtpRow .gs-otp-box'));
+  boxes.forEach((box, idx) => {
+    box.value = '';
+    box.classList.remove('err');
+    box.oninput = () => {
+      box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
+      box.classList.remove('err');
+      if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+      const joined = boxes.map(b => b.value).join('');
+      if (joined.length === 6) gsVerifyOtpCode();
+    };
+    box.onkeydown = (e) => {
+      if (e.key === 'Backspace' && !box.value && idx > 0) boxes[idx - 1].focus();
+    };
+  });
+  if (boxes[0]) setTimeout(() => boxes[0].focus(), 120);
+}
+
+function gsSendOtpFlow(isReset = false) {
+  const email = (document.getElementById('authEmailInput').value || '').trim();
+  const pass = (document.getElementById('authPassInput').value || '').trim();
+  const name = (document.getElementById('authNameInput').value || '').trim();
+  const errEl = document.getElementById('authLoginErr');
+
+  if (!email || !email.includes('@')) {
+    errEl.textContent = 'Valid email address enter karein.';
+    return;
+  }
+  if (!isReset && pass.length < 4) {
+    errEl.textContent = 'Password kam se kam 4 characters ka hona chahiye.';
+    return;
+  }
+
+  const users = gsLoadAuthUsers();
+  const existing = users[email.toLowerCase()];
+  if (!gsPendingAuth.isSignup && !isReset && existing && existing.pass && existing.pass !== pass) {
+    errEl.textContent = 'Incorrect password. Forgot password se OTP reset karein.';
+    return;
+  }
+
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  gsPendingAuth = {
+    email: email.toLowerCase(),
+    name: name || (existing && existing.name) || email.split('@')[0],
+    pass: pass || (existing && existing.pass) || 'otp_user',
+    code,
+    isSignup: gsPendingAuth.isSignup,
+    isReset
+  };
+
+  errEl.textContent = '';
+  document.getElementById('otpEmailDisplay').textContent = gsPendingAuth.email;
+  document.getElementById('otpHeading').textContent = isReset ? 'Reset code sent' : 'Check your email';
+  document.getElementById('otpDemoHint').textContent = `Demo OTP Code: ${code}`;
+  document.getElementById('otpErrText').textContent = '';
+
+  gsShowAuthStep('authStepOtp');
+  gsBindOtpInputs();
+  gsStartOtpCountdown(30);
+}
+
+function gsResendOtp() {
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  gsPendingAuth.code = code;
+  document.getElementById('otpDemoHint').textContent = `Demo OTP Code: ${code}`;
+  document.getElementById('otpErrText').textContent = '';
+  gsBindOtpInputs();
+  gsStartOtpCountdown(30);
+  showToast('New 6-digit OTP generated ✉');
+}
+
+function gsVerifyOtpCode() {
+  const boxes = Array.from(document.querySelectorAll('#gsOtpRow .gs-otp-box'));
+  const entered = boxes.map(b => b.value).join('');
+  const errEl = document.getElementById('otpErrText');
+  if (entered.length < 6) {
+    errEl.textContent = 'Poora 6-digit code enter karein.';
+    return;
+  }
+  gsShowAuthStep('authStepChecking');
+  setTimeout(() => {
+    if (entered !== gsPendingAuth.code) {
+      gsShowAuthStep('authStepOtp');
+      boxes.forEach(b => b.classList.add('err'));
+      errEl.textContent = "Let's try again — That code isn't right.";
+      return;
+    }
+    const users = gsLoadAuthUsers();
+    users[gsPendingAuth.email] = {
+      email: gsPendingAuth.email,
+      name: gsPendingAuth.name,
+      pass: gsPendingAuth.pass,
+      verifiedAt: Date.now()
+    };
+    gsSaveAuthUsers(users);
+    gsShowAuthStep('authStepVerified');
+  }, 1100);
+}
+
+function gsQuickProvider(provider) {
+  const slug = provider.toLowerCase();
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  gsPendingAuth = {
+    email: `${slug}_user@gupshup.app`,
+    name: `${provider} User`,
+    pass: 'oauth_session',
+    code,
+    isSignup: false,
+    isReset: false
+  };
+  document.getElementById('otpEmailDisplay').textContent = gsPendingAuth.email;
+  document.getElementById('otpHeading').textContent = `${provider} OTP Check`;
+  document.getElementById('otpDemoHint').textContent = `Demo OTP Code: ${code}`;
+  document.getElementById('otpErrText').textContent = '';
+  gsShowAuthStep('authStepOtp');
+  gsBindOtpInputs();
+  gsStartOtpCountdown(30);
+}
+
+function gsCompleteLogin() {
+  sessionStorage.setItem(GS_AUTH_SESSION_KEY, '1');
+  if (gsPendingAuth.name) {
+    currentUser.name = gsPendingAuth.name;
+    const accounts = loadAccounts();
+    const idx = accounts.findIndex(a => a.userId === currentUser.userId);
+    if (idx >= 0) {
+      accounts[idx].name = gsPendingAuth.name;
+      accounts[idx].email = gsPendingAuth.email;
+      saveAccounts(accounts);
+    }
+    syncProfileUI();
+    updateActivityUI();
+  }
+  document.getElementById('gsAuthOverlay').classList.remove('show');
+  syncCloudAccountsAndPresence();
+  showToast('Verified & logged in ✨');
+}
+
+function gsLogout() {
+  sessionStorage.removeItem(GS_AUTH_SESSION_KEY);
+  gsOpenAuthGate(true);
+}
+
+// Add Log out row in Settings if not present
+(function injectLogoutSetting() {
+  const settingsBox = document.querySelector('#settings .settings');
+  if (settingsBox && !document.getElementById('gsLogoutRow')) {
+    const row = document.createElement('div');
+    row.id = 'gsLogoutRow';
+    row.className = 'setting';
+    row.style.cursor = 'pointer';
+    row.innerHTML = `<div style="color:var(--rose);font-weight:700">Log out</div><span>›</span>`;
+    row.onclick = gsLogout;
+    settingsBox.appendChild(row);
+  }
+})();
+
+gsOpenAuthGate(false);
+
 </script>
 </body>
 </html>

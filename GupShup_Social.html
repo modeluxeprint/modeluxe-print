@@ -112,6 +112,10 @@ button:focus, button:active { outline: none; }
 
 .page { display: none; }
 .page.active { display: block; }
+#reel.page.active {
+  overflow: hidden;
+  height: calc(100dvh - 140px);
+}
 
 /* Stories (No bottom line) */
 .stories {
@@ -387,16 +391,31 @@ button:focus, button:active { outline: none; }
 }
 
 /* Reels */
-.reels { height: calc(100dvh - 140px); overflow-y: auto; scroll-snap-type: y mandatory; }
+.reels {
+  height: calc(100dvh - 140px);
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.reels::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
 .reel {
   height: calc(100dvh - 140px);
-  min-height: 480px;
+  min-height: calc(100dvh - 140px);
+  max-height: calc(100dvh - 140px);
   scroll-snap-align: start;
+  scroll-snap-stop: always;
   position: relative;
   display: flex;
   align-items: end;
   padding: 18px;
   background: var(--surface-grad);
+  overflow: hidden;
 }
 .reel .reelcenter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 75px; user-select: none; }
 .reelinfo { position: relative; z-index: 1; max-width: 78%; text-shadow: 0 2px 8px #000; }

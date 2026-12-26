@@ -3463,9 +3463,14 @@ async function createPost() {
     if (isVideo || isImage) {
       let uploadBlob = draftMedia.blob;
       let uploadName = draftMedia.fileName || (isVideo ? 'reel.mp4' : 'post.jpg');
-      if (isVideo && (!uploadBlob.type || uploadBlob.type.includes('webm'))) {
-        // Keep original blob, just ensure extension matches
-        uploadName = uploadName.replace(/\.[^.]+$/, '') + (uploadBlob.type.includes('mp4') ? '.mp4' : '.webm');
+      if (isVideo) {
+        btn.innerText = 'Transcoding H.264 MP4...';
+        const transcoded = await gsTranscodeReelToH264Mp4(uploadBlob, uploadName, (statusMsg) => {
+          btn.innerText = statusMsg;
+        });
+        uploadBlob = transcoded.blob;
+        uploadName = transcoded.fileName;
+        btn.innerText = 'Uploading to Cloud...';
       }
       mediaUrl = await uploadBlobToCloud(uploadBlob, isVideo ? 'reels' : 'posts', uploadName);
       if (!mediaUrl) throw new Error('No cloud URL returned');
@@ -5201,6 +5206,88 @@ function openDirectChatById(userId) {
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatView').classList.add('show');
   startChatPolling(activeChatPeerId);
+}
+
+
+let gsFfmpegInstance = null;
+let gsFfmpegLoadingPromise = null;
+
+async function gsLoadFfmpegWasm() {
+  if (gsFfmpegInstance) return gsFfmpegInstance;
+  if (gsFfmpegLoadingPromise) return gsFfmpegLoadingPromise;
+
+  gsFfmpegLoadingPromise = (async () => {
+    try {
+      if (!window.FFmpegWASM) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js';
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+      const { FFmpeg } = window.FFmpegWASM || {};
+      if (!FFmpeg) throw new Error('FFmpeg UMD unavailable');
+      const ffmpeg = new FFmpeg();
+      await ffmpeg.load({
+        coreURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+        wasmURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+      });
+      gsFfmpegInstance = ffmpeg;
+      return ffmpeg;
+    } catch {
+      return null;
+    }
+  })();
+
+  return gsFfmpegLoadingPromise;
+}
+
+async function gsTranscodeReelToH264Mp4(blob, fileName, onProgress) {
+  const baseName = (fileName || 'reel').replace(/\.[^.]+$/, '') || 'reel';
+  const targetName = baseName + '.mp4';
+  const isAlreadyMp4 = /mp4/i.test(blob.type || '') || /\.mp4$/i.test(fileName || '');
+
+  try {
+    if (typeof onProgress === 'function') onProgress('Loading H.264 encoder...');
+    const ffmpeg = await gsLoadFfmpegWasm();
+    if (!ffmpeg) {
+      return { blob, fileName: isAlreadyMp4 ? targetName : (fileName || 'reel.webm'), transcoded: false };
+    }
+
+    const inputExt = (fileName && fileName.includes('.'))
+      ? fileName.split('.').pop().toLowerCase()
+      : ((blob.type || '').includes('webm') ? 'webm' : 'mp4');
+    const inName = `input_${Date.now()}.${inputExt}`;
+    const outName = `output_${Date.now()}.mp4`;
+
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    await ffmpeg.writeFile(inName, buf);
+
+    if (typeof onProgress === 'function') onProgress('Encoding H.264 + AAC...');
+    await ffmpeg.exec([
+      '-i', inName,
+      '-c:v', 'libx264',
+      '-preset', 'veryfast',
+      '-crf', '24',
+      '-pix_fmt', 'yuv420p',
+      '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-movflags', '+faststart',
+      outName
+    ]);
+
+    const outData = await ffmpeg.readFile(outName);
+    try { await ffmpeg.deleteFile(inName); } catch {}
+    try { await ffmpeg.deleteFile(outName); } catch {}
+
+    const mp4Blob = new Blob([outData.buffer], { type: 'video/mp4' });
+    return { blob: mp4Blob, fileName: targetName, transcoded: true };
+  } catch {
+    return { blob, fileName: isAlreadyMp4 ? targetName : (fileName || 'reel.webm'), transcoded: false };
+  }
 }
 
 </script>

@@ -3858,7 +3858,7 @@ let gsAuthMethod = 'email';
 let gsSmRequestId = '';
 
 const DEFAULT_STARTMSG_CONFIG = {
-  endpoint: 'https://modeluxe-otp.vaishumodeluxe.workers.dev/otp/send',
+  endpoint: 'https://modeluxe-otp.vaishumodeluxe.workers.dev',
   apiKey: ''
 };
 
@@ -3925,7 +3925,7 @@ async function gsSendStartMessagingOtp(phone10) {
   const res = await fetch(targetUrl, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ phone: fullPhone, channel: 'sms', app: 'GupShup Social' })
+    body: JSON.stringify({ action: 'send', phone: fullPhone, mobile: phone10, channel: 'sms', app: 'GupShup Social' })
   });
   if (!res.ok) {
     throw new Error(`StartMessaging HTTP ${res.status}`);
@@ -4002,14 +4002,14 @@ window.gsVerifyOtpCode = async function() {
   gsShowAuthStep('authStepChecking');
   try {
     const verifyUrl = sm.endpoint
-      ? sm.endpoint.replace(/\/send$/, '/verify')
+      ? (/\/send$/.test(sm.endpoint) ? sm.endpoint.replace(/\/send$/, '/verify') : sm.endpoint)
       : 'https://api.startmessaging.com/otp/verify';
     const headers = { 'Content-Type': 'application/json' };
     if (sm.apiKey) headers['Authorization'] = `Bearer ${sm.apiKey}`;
     const res = await fetch(verifyUrl, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ requestId: gsSmRequestId, otp: entered })
+      body: JSON.stringify({ action: 'verify', requestId: gsSmRequestId, phone: gsPendingAuth.email.replace(/^\+/, ''), mobile: gsPendingAuth.email.replace(/^\+91/, ''), otp: entered })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.verified === false) {

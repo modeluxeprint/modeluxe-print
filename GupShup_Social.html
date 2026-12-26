@@ -1475,17 +1475,25 @@ body.theme-tiranga .switch input:checked + .slider {
   box-shadow: 0 12px 26px rgba(234, 179, 84, 0.28);
 }
 .gs-otp-row {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  margin: 8px 0 14px;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 14px;
+  width: 100%;
 }
 .gs-otp-box {
-  height: 52px;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  max-width: 42px !important;
+  min-width: 0 !important;
+  height: 48px !important;
+  padding: 0 !important;
   text-align: center;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 850;
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--panel);
   border: 1.5px solid var(--line);
   color: var(--text);
@@ -1787,7 +1795,7 @@ body.theme-tiranga .switch input:checked + .slider {
 
         <div class="gs-auth-tabs">
           <button type="button" class="gs-auth-tab active" id="tabAuthEmail" onclick="gsSetAuthMethod('email')">Email OTP</button>
-          <button type="button" class="gs-auth-tab" id="tabAuthPhone" onclick="gsSetAuthMethod('phone')">Mobile OTP (StartMessaging)</button>
+          <button type="button" class="gs-auth-tab" id="tabAuthPhone" onclick="gsSetAuthMethod('phone')">Mobile OTP</button>
         </div>
 
         <div id="authPhoneWrap" style="display:none">
@@ -1875,9 +1883,9 @@ body.theme-tiranga .switch input:checked + .slider {
       <div class="gs-auth-body" style="justify-content:center;align-items:center;text-align:center">
         <div class="gs-mail-badge">✉</div>
         <h2 class="gs-auth-title" style="font-size:26px">You're verified</h2>
-        <p class="gs-auth-sub">Your email is confirmed.</p>
+        <p class="gs-auth-sub">Your account is verified.</p>
         <div class="gs-verified-hex">✓</div>
-        <button type="button" class="gs-auth-btn" onclick="gsCompleteLogin()">Back to log in</button>
+        <button type="button" class="gs-auth-btn" onclick="gsCompleteLogin()">Continue to Dashboard</button>
       </div>
     </div>
   </div>
@@ -2057,9 +2065,9 @@ body.theme-tiranga .switch input:checked + .slider {
     <input id="cfgFirebaseBucket" placeholder="Firebase Storage Bucket (xxx.appspot.com)">
     <input id="cfgUploadEndpoint" placeholder="Optional Media Upload API / Cloudinary URL">
     <input id="cfgUploadPreset" placeholder="Optional Upload Preset / Bearer Token">
-    <div style="font-size:12px;color:var(--gold-bright);font-weight:700;margin-top:10px">StartMessaging SMS OTP (Optional)</div>
-    <input id="cfgStartMsgEndpoint" placeholder="StartMessaging Send/Verify Proxy URL (optional)">
-    <input id="cfgStartMsgApiKey" placeholder="StartMessaging API Key (optional)">
+    <div style="font-size:12px;color:var(--gold-bright);font-weight:700;margin-top:10px">SMS OTP (Optional)</div>
+    <input id="cfgStartMsgEndpoint" placeholder="OTP Proxy URL (optional)">
+    <input id="cfgStartMsgApiKey" placeholder="OTP API Key (optional)">
     <button class="primary" onclick="saveCloudConfig()">Save Cloud Storage</button>
     <button class="secondary" style="margin-top:8px" onclick="clearCloudConfig()">Disconnect</button>
   </div>
@@ -2656,9 +2664,11 @@ async function hydrateSavedMedia() {
     posts.length = 0;
     items.forEach(item => {
       commentsStore[item.id] = commentsStore[item.id] || [];
+      const itemOwner = item.ownerId || item.user || '';
+      if (itemOwner && itemOwner !== currentUser.userId) return;
       posts.push({
         id: item.id,
-        user: item.user || currentUser.handle,
+        user: item.user || currentUser.userId,
         mediaType: item.mediaType || 'emoji',
         emoji: item.emoji || '💛',
         mediaUrl: item.mediaUrl || '',
@@ -2940,7 +2950,8 @@ function postComment() {
   const text = inp.value.trim();
   if (!text) return;
   if (!commentsStore[activeCommentTarget]) commentsStore[activeCommentTarget] = [];
-  const commentEntry = { user: currentUser.handle, text, time: 'Just now', createdAt: Date.now() };
+  const commentEntry = { user: currentUser.userId,
+      ownerId: currentUser.userId, text, time: 'Just now', createdAt: Date.now() };
   commentsStore[activeCommentTarget].push(commentEntry);
   saveCloudComment(activeCommentTarget, commentEntry);
   inp.value = '';
@@ -3787,7 +3798,7 @@ function gsVerifyOtpCode() {
       verifiedAt: Date.now()
     };
     gsSaveAuthUsers(users);
-    gsShowAuthStep('authStepVerified');
+    gsCompleteLogin();
   }, 1100);
 }
 
@@ -3811,23 +3822,68 @@ function gsQuickProvider(provider) {
   gsStartOtpCountdown(30);
 }
 
+function gsGetIdentityKey(identifier) {
+  const digits = (identifier || '').replace(/[^0-9]/g, '');
+  if (digits.length >= 10) return 'u_' + digits.slice(-10);
+  const clean = (identifier || 'user').toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 18) || 'user';
+  return 'u_' + clean;
+}
+
 function gsCompleteLogin() {
   sessionStorage.setItem(GS_AUTH_SESSION_KEY, '1');
-  if (gsPendingAuth.name) {
-    currentUser.name = gsPendingAuth.name;
-    const accounts = loadAccounts();
-    const idx = accounts.findIndex(a => a.userId === currentUser.userId);
-    if (idx >= 0) {
-      accounts[idx].name = gsPendingAuth.name;
-      accounts[idx].email = gsPendingAuth.email;
-      saveAccounts(accounts);
+  const idKey = gsGetIdentityKey(gsPendingAuth.email || currentUser.userId);
+  const authUsers = gsLoadAuthUsers();
+  const savedAuth = authUsers[(gsPendingAuth.email || '').toLowerCase()] || {};
+  const accounts = loadAccounts();
+  let accIdx = accounts.findIndex(a => a.userId === idKey);
+
+  if (accIdx === -1) {
+    const digits = (gsPendingAuth.email || '').replace(/[^0-9]/g, '');
+    const defaultName = gsPendingAuth.name || savedAuth.name || (digits.length >= 10 ? `Member ${digits.slice(-4)}` : 'GupShup User');
+    accounts.push({
+      userId: idKey,
+      name: defaultName,
+      bio: 'Welcome to GupShup Social ✨',
+      avatar: '',
+      email: gsPendingAuth.email || '',
+      online: true,
+      lastActiveAt: Date.now()
+    });
+    accIdx = accounts.length - 1;
+  } else {
+    accounts[accIdx].online = true;
+    accounts[accIdx].lastActiveAt = Date.now();
+    if (gsPendingAuth.name && gsPendingAuth.isSignup) {
+      accounts[accIdx].name = gsPendingAuth.name;
     }
-    syncProfileUI();
-    updateActivityUI();
+    if (gsPendingAuth.email) {
+      accounts[accIdx].email = gsPendingAuth.email;
+    }
   }
+
+  accounts.forEach((a, i) => {
+    if (i !== accIdx) a.online = false;
+  });
+
+  saveAccounts(accounts);
+  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, idKey);
+
+  const activeAccount = accounts[accIdx];
+  currentUser.userId = activeAccount.userId;
+  currentUser.handle = activeAccount.userId;
+  currentUser.name = activeAccount.name;
+  currentUser.bio = activeAccount.bio || 'Welcome to GupShup Social ✨';
+  currentUser.avatar = activeAccount.avatar || '';
+  currentUser.online = true;
+  currentUser.lastActiveAt = Date.now();
+
+  syncRealUsersFromRegistry();
+  syncProfileUI();
+  updateActivityUI();
   document.getElementById('gsAuthOverlay').classList.remove('show');
   syncCloudAccountsAndPresence();
-  showToast('Verified & logged in ✨');
+  hydrateSavedMedia();
+  showToast(`Logged in as @${currentUser.userId} ✨`);
 }
 
 function gsLogout() {
@@ -3972,8 +4028,8 @@ window.gsSendOtpFlow = async function(isReset = false) {
     const hint = document.getElementById('otpDemoHint');
     if (hint) {
       hint.textContent = result.mode === 'live'
-        ? `StartMessaging OTP sent (Ref: ${result.requestId})`
-        : `Demo SMS OTP (Configure StartMessaging in Settings): ${result.code}`;
+        ? '6-digit OTP sent to your mobile number.'
+        : `Demo SMS OTP: ${result.code}`;
     }
     document.getElementById('otpErrText').textContent = '';
     gsShowAuthStep('authStepOtp');
@@ -4023,7 +4079,7 @@ window.gsVerifyOtpCode = async function() {
       verifiedAt: Date.now()
     };
     gsSaveAuthUsers(users);
-    gsShowAuthStep('authStepVerified');
+    gsCompleteLogin();
   } catch (err) {
     gsShowAuthStep('authStepOtp');
     boxes.forEach(b => b.classList.add('err'));

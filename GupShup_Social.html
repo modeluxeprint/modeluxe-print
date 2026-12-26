@@ -3660,7 +3660,7 @@ function closeUserProfileModal() {
   document.getElementById('userProfileModal').classList.remove('show');
 }
 
-function toggleFollowUser() {
+async function toggleFollowUser() {
   if (!viewingUserId) return;
   const key = viewingUserId.toLowerCase();
   const followingSet = loadFollowingSet();
@@ -4266,16 +4266,20 @@ function syncPrivacyUI() {
   if (chkPriv) chkPriv.textContent = isPrivate ? '✓' : '';
 }
 
-applyTheme(currentTheme);
-syncPrivacyUI();
-syncRealUsersFromRegistry();
-syncProfileUI();
-updateActivityUI();
-renderNotifications();
-syncCloudUI();
-hydrateSavedMedia();
-syncCloudAccountsAndPresence();
-startCloudLiveSync();
+try {
+  applyTheme(currentTheme);
+  syncPrivacyUI();
+  syncRealUsersFromRegistry();
+  syncProfileUI();
+  updateActivityUI();
+  renderNotifications();
+  syncCloudUI();
+  gsRefreshLiveUsersFromFirebase();
+  gsSyncFollowsFromFirebase();
+  hydrateSavedMedia();
+  syncCloudAccountsAndPresence();
+  startCloudLiveSync();
+} catch (e) { console.error('Boot error:', e); }
 
 // Video-inspired Auth & 6-digit OTP Gate (GupShup-Social isolated)
 const GS_AUTH_SESSION_KEY = 'gupshup_auth_verified_v1';

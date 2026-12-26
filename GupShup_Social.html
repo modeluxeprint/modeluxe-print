@@ -1777,6 +1777,54 @@ body.theme-tiranga .switch input:checked + .slider {
   #authStepOtp.mlm-verifying .gs-otp-row { scale: .88 !important; }
 }
 
+
+.gs-user-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(8, 6, 12, 0.82);
+  backdrop-filter: blur(5px);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.gs-user-modal.show { display: flex; }
+.gs-user-card {
+  width: min(100%, 460px);
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid rgba(234, 179, 84, 0.35);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+}
+.gs-user-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.gs-user-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.gs-user-actions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.gs-user-actions button {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
 </style>
 </head>
 <body class="theme-gold">
@@ -2252,13 +2300,15 @@ body.theme-tiranga .switch input:checked + .slider {
   <header class="top">
     <div style="display:flex;align-items:center;gap:10px">
       <button class="iconbtn" style="font-size:24px" onclick="closeChat()">‹</button>
-      <div class="avatar-wrap">
-        <div class="avatar" id="chatHeaderAvatar" style="width:34px;height:34px;font-size:13px">U</div>
-        <span class="active-dot" id="chatHeaderDot" style="display:none"></span>
-      </div>
-      <div>
-        <strong id="chatUser" style="display:block;font-size:14px">User</strong>
-        <small id="chatUserStatus" style="font-size:11px;color:var(--green)"></small>
+      <div onclick="openUserProfileModal(activeChatPeerId)" style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:0">
+        <div class="avatar-wrap">
+          <div class="avatar" id="chatHeaderAvatar" style="width:34px;height:34px;font-size:13px">U</div>
+          <span class="active-dot" id="chatHeaderDot" style="display:none"></span>
+        </div>
+        <div style="min-width:0">
+          <strong id="chatUser" style="display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">User</strong>
+          <small id="chatUserStatus" style="font-size:11px;color:var(--green)"></small>
+        </div>
       </div>
     </div>
   </header>
@@ -3423,26 +3473,172 @@ function searchExplore(q) {
   exploreEl.innerHTML = htmlOut;
 }
 
-function openSearchedUser(userId) {
-  const cleanId = String(userId || '').replace(/^@/, '');
+let viewingUserId = '';
+
+function gsFollowStorageKey() {
+  return 'gupshup_following_v1_' + (currentUser.userId || 'guest');
+}
+function loadFollowingSet() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(gsFollowStorageKey()) || '[]');
+    return new Set(Array.isArray(arr) ? arr.map(x => String(x).toLowerCase()) : []);
+  } catch { return new Set(); }
+}
+function saveFollowingSet(set) {
+  localStorage.setItem(gsFollowStorageKey(), JSON.stringify(Array.from(set)));
+}
+
+function getUserSocialCounts(userId) {
+  const uid = String(userId || '').toLowerCase();
+  const following = loadFollowingSet();
+  const followingCount = uid === String(currentUser.userId || '').toLowerCase() ? following.size : 0;
+  let followersCount = following.has(uid) ? 1 : 0;
+  const allAccounts = loadAccounts();
+  allAccounts.forEach(acc => {
+    if (!acc || !acc.userId) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem('gupshup_following_v1_' + acc.userId) || '[]');
+      if (Array.isArray(raw) && raw.some(x => String(x).toLowerCase() === uid)) {
+        followersCount = Math.max(followersCount, 1);
+      }
+    } catch {}
+  });
+  return { followersCount, followingCount };
+}
+
+async function openUserProfileModal(userId) {
+  const cleanId = String(userId || '').replace(/^@/, '').trim();
+  if (!cleanId) return;
+  viewingUserId = cleanId;
+
   const accounts = loadAccounts();
-  const found = accounts.find(a => a.userId.toLowerCase() === cleanId.toLowerCase()) ||
+  let found = accounts.find(a => a.userId.toLowerCase() === cleanId.toLowerCase()) ||
     realUsers.find(u => u.userId.toLowerCase() === cleanId.toLowerCase());
-  const targetName = (found && found.name) || cleanId;
+
+  const cfg = loadCloudConfig();
+  if (cfg.dbUrl) {
+    try {
+      const res = await fetch(`${cfg.dbUrl}/gupshup_social/users/${encodeURIComponent(cleanId)}.json`);
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && typeof remote === 'object') {
+          found = { ...(found || {}), ...remote, userId: remote.userId || cleanId };
+        }
+      }
+    } catch {}
+  }
+
+  const isPrivate = (found && found.privacy === 'private');
+  const displayName = (found && found.name) || cleanId;
+  const avatarUrl = isPrivate ? '' : ((found && found.avatar) || '');
+  const bioText = (found && found.bio) || 'Welcome to GupShup Social ✨';
+  const online = Boolean(found && found.online);
+  const lastActiveAt = (found && found.lastActiveAt) || Date.now();
+
+  document.getElementById('viewUserHandle').textContent = '@' + cleanId;
+  document.getElementById('viewUserName').textContent = displayName;
+  document.getElementById('viewUserBio').textContent = bioText;
+
+  const avEl = document.getElementById('viewUserAvatar');
+  if (avEl) renderAvatarContent(avEl, avatarUrl, displayName);
+  document.getElementById('viewUserDot').style.display = (showActivityStatus && online) ? 'block' : 'none';
+
+  const statusStr = formatLastActive({ online, lastActiveAt });
+  const statusEl = document.getElementById('viewUserStatusText');
+  if (statusEl) {
+    statusEl.textContent = statusStr ? '• ' + statusStr : '';
+    statusEl.style.color = online ? 'var(--green)' : 'var(--muted)';
+  }
+
+  const privBadge = document.getElementById('viewUserPrivacyBadge');
+  if (privBadge) {
+    privBadge.textContent = isPrivate ? '🔒 Private' : '🌐 Public';
+    privBadge.className = 'privacy-pill ' + (isPrivate ? 'private' : '');
+  }
+
+  const userItems = posts.filter(p => String(p.ownerId || p.user || '').toLowerCase() === cleanId.toLowerCase());
+  const counts = getUserSocialCounts(cleanId);
+  const statsBox = document.getElementById('viewUserStats');
+  const mediaArea = document.getElementById('viewUserMediaArea');
+
+  if (isPrivate) {
+    if (statsBox) statsBox.style.display = 'none';
+    if (mediaArea) {
+      mediaArea.innerHTML = `<div class="empty-state" style="padding:22px 12px"><div class="empty-icon">🔒</div><h4>Private Account</h4><p>Is account ki photo, followers, following aur posts private hain.</p></div>`;
+    }
+  } else {
+    if (statsBox) statsBox.style.display = 'flex';
+    document.getElementById('viewUserPostsCount').textContent = String(userItems.length);
+    document.getElementById('viewUserFollowersCount').textContent = String(counts.followersCount);
+    document.getElementById('viewUserFollowingCount').textContent = String(counts.followingCount);
+    if (mediaArea) {
+      if (!userItems.length) {
+        mediaArea.innerHTML = `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px">No posts or reels yet.</div>`;
+      } else {
+        mediaArea.innerHTML = `<div class="grid">` + userItems.map(it => {
+          const thumb = (it.mediaType === 'video' && it.mediaUrl)
+            ? `<video src="${it.mediaUrl}" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
+            : (it.mediaUrl ? `<img src="${it.mediaUrl}" alt="Media" style="width:100%;height:100%;object-fit:cover">` : it.emoji);
+          return `<div class="tile">${thumb}</div>`;
+        }).join('') + `</div>`;
+      }
+    }
+  }
+
+  const followingSet = loadFollowingSet();
+  const isFollowing = followingSet.has(cleanId.toLowerCase());
+  const followBtn = document.getElementById('viewFollowBtn');
+  if (followBtn) {
+    followBtn.textContent = isFollowing ? 'Following' : 'Follow';
+    followBtn.className = isFollowing ? 'secondary' : 'primary';
+    followBtn.style.marginTop = '0';
+  }
+
+  document.getElementById('userProfileModal').classList.add('show');
+}
+
+function closeUserProfileModal() {
+  document.getElementById('userProfileModal').classList.remove('show');
+}
+
+function toggleFollowUser() {
+  if (!viewingUserId) return;
+  const key = viewingUserId.toLowerCase();
+  const followingSet = loadFollowingSet();
+  const nowFollowing = !followingSet.has(key);
+  if (nowFollowing) followingSet.add(key);
+  else followingSet.delete(key);
+  saveFollowingSet(followingSet);
+  openUserProfileModal(viewingUserId);
+  showToast(nowFollowing ? `Following @${viewingUserId}` : `Unfollowed @${viewingUserId}`);
+}
+
+function openChatFromProfileModal() {
+  const targetId = viewingUserId;
+  closeUserProfileModal();
+  if (!targetId) return;
+  const accounts = loadAccounts();
+  const found = accounts.find(a => a.userId.toLowerCase() === targetId.toLowerCase()) ||
+    realUsers.find(u => u.userId.toLowerCase() === targetId.toLowerCase());
+  const targetName = (found && found.name) || targetId;
   const targetAvatar = (found && found.avatar) || '';
   const targetOnline = Boolean(found && found.online);
   const targetLast = (found && found.lastActiveAt) || Date.now();
 
-  document.getElementById('chatUser').innerText = `@${cleanId} • ${targetName}`;
+  document.getElementById('chatUser').innerText = `@${targetId} • ${targetName}`;
   const hAv = document.getElementById('chatHeaderAvatar');
   if (hAv) renderAvatarContent(hAv, targetAvatar, targetName);
   document.getElementById('chatHeaderDot').style.display = (showActivityStatus && targetOnline) ? 'block' : 'none';
   document.getElementById('chatUserStatus').innerText = formatLastActive({ online: targetOnline, lastActiveAt: targetLast });
   document.getElementById('chatUserStatus').style.color = targetOnline ? 'var(--green)' : 'var(--muted)';
-  activeChatPeerId = cleanId;
+  activeChatPeerId = targetId;
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatView').classList.add('show');
   startChatPolling(activeChatPeerId);
+}
+
+function openSearchedUser(userId) {
+  openUserProfileModal(userId);
 }
 
 let activeChatPeerId = '';
@@ -4658,5 +4854,38 @@ document.getElementById('reels')?.addEventListener('scroll', () => {
 }, { passive: true });
 
 </script>
+
+<!-- Searched / Peer User Profile Modal -->
+<div class="gs-user-modal" id="userProfileModal" onclick="if(event.target===this)closeUserProfileModal()">
+  <div class="gs-user-card">
+    <div class="gs-user-top">
+      <strong id="viewUserHandle" style="color:var(--gold-bright);font-size:15px">@user</strong>
+      <button type="button" class="iconbtn" onclick="closeUserProfileModal()" style="font-size:22px">✕</button>
+    </div>
+    <div class="gs-user-hero">
+      <div class="avatar-wrap">
+        <div class="profilepic" id="viewUserAvatar" style="width:76px;height:76px;min-width:76px;min-height:76px;font-size:28px">U</div>
+        <span class="active-dot" id="viewUserDot" style="display:none"></span>
+      </div>
+      <div class="stats" id="viewUserStats">
+        <div><b id="viewUserPostsCount">0</b><span>Posts</span></div>
+        <div><b id="viewUserFollowersCount">0</b><span>Followers</span></div>
+        <div><b id="viewUserFollowingCount">0</b><span>Following</span></div>
+      </div>
+    </div>
+    <div style="font-size:13.5px;line-height:1.5">
+      <b id="viewUserName">User</b>
+      <span class="privacy-pill" id="viewUserPrivacyBadge">🌐 Public</span>
+      <div id="viewUserStatusText" style="font-size:11.5px;color:var(--green);margin-top:2px"></div>
+      <div id="viewUserBio" style="color:var(--muted);margin-top:6px"></div>
+    </div>
+    <div class="gs-user-actions">
+      <button type="button" id="viewFollowBtn" class="primary" style="margin-top:0" onclick="toggleFollowUser()">Follow</button>
+      <button type="button" class="secondary" onclick="openChatFromProfileModal()">Message</button>
+    </div>
+    <div id="viewUserMediaArea"></div>
+  </div>
+</div>
+
 </body>
 </html>

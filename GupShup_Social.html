@@ -2320,13 +2320,21 @@ body.theme-tiranga .switch input:checked + .slider {
 </div>
 
 <script>
-// Persistent Unique ID Registry (prevents duplicate IDs across accounts)
-const STORAGE_ACCOUNTS_KEY = 'gupshup_accounts_v1';
-const STORAGE_ACTIVE_ID_KEY = 'gupshup_active_id_v1';
+// Live Firebase RTDB Registry (No localStorage for accounts/profiles/follows/preferences)
+const SESSION_ACTIVE_ID_KEY = 'gupshup_active_id_v1';
+let gsLiveAccountsCache = [];
+
+function gsGetDbBaseUrl() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('gupshup_cloud_cfg_v1') || 'null');
+    if (saved && saved.dbUrl) return String(saved.dbUrl).replace(/\/+$/, '');
+  } catch {}
+  return 'https://gupshup-social-default-rtdb.asia-southeast1.firebasedatabase.app';
+}
 
 function generateUniqueId(baseName = 'user') {
   const clean = (baseName || 'user').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 12) || 'user';
-  const taken = new Set(loadAccounts().map(a => a.userId.toLowerCase()));
+  const taken = new Set(loadAccounts().map(a => String(a.userId || '').toLowerCase()));
   let candidate = clean;
   if (!taken.has(candidate)) return candidate;
   let counter = 1;
@@ -2335,36 +2343,61 @@ function generateUniqueId(baseName = 'user') {
 }
 
 function loadAccounts() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_ACCOUNTS_KEY) || '[]');
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
+  return Array.isArray(gsLiveAccountsCache) ? gsLiveAccountsCache.slice() : [];
 }
 
 function saveAccounts(list) {
-  localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(list));
+  gsLiveAccountsCache = Array.isArray(list) ? list.slice() : [];
 }
 
 function initAccounts() {
-  let accounts = loadAccounts();
-  let activeId = localStorage.getItem(STORAGE_ACTIVE_ID_KEY);
-  if (!accounts.length) {
-    const firstId = 'gs_' + Math.floor(100000 + Math.random() * 900000);
-    accounts = [{
-      userId: firstId,
-      name: 'Your Name',
-      bio: 'Welcome to GupShup Social ✨',
-      online: true,
-      lastActiveAt: Date.now()
-    }];
-    saveAccounts(accounts);
-    activeId = firstId;
-    localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activeId);
-  }
-  const found = accounts.find(a => a.userId === activeId) || accounts[0];
-  return found;
+  const activeId = sessionStorage.getItem(SESSION_ACTIVE_ID_KEY) || ('gs_' + Math.floor(100000 + Math.random() * 900000));
+  sessionStorage.setItem(SESSION_ACTIVE_ID_KEY, activeId);
+  return {
+    userId: activeId,
+    name: 'Your Name',
+    bio: 'Welcome to GupShup Social ✨',
+    online: true,
+    lastActiveAt: Date.now()
+  };
+}
+
+async function gsRefreshLiveUsersFromFirebase() {
+  const dbUrl = gsGetDbBaseUrl();
+  if (!dbUrl) return;
+  try {
+    const res = await fetch(`${dbUrl}/gupshup_social/users.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const usersObj = await res.json();
+    if (!usersObj || typeof usersObj !== 'object') return;
+    const allUsers = Object.values(usersObj).filter(u => u && u.userId);
+    gsLiveAccountsCache = allUsers;
+    const me = allUsers.find(u => u.userId === currentUser.userId);
+    if (me) {
+      currentUser.name = me.name || currentUser.name;
+      currentUser.bio = me.bio || currentUser.bio;
+      currentUser.avatar = me.avatar || currentUser.avatar;
+      if (me.privacy) {
+        accountPrivacy = me.privacy === 'private' ? 'private' : 'public';
+        syncPrivacyUI();
+      }
+      syncProfileUI();
+    }
+    realUsers.length = 0;
+    allUsers.filter(u => u.userId !== currentUser.userId).forEach(u => {
+      realUsers.push({
+        userId: u.userId,
+        name: u.name || u.userId,
+        handle: u.userId,
+        avatar: u.avatar || '',
+        privacy: u.privacy || 'public',
+        online: Boolean(u.online),
+        lastActiveAt: u.lastActiveAt || Date.now()
+      });
+    });
+    renderStories();
+    renderChats();
+  } catch {}
 }
 
 const activeAcc = initAccounts();
@@ -2429,7 +2462,7 @@ function handleProfilePicFile(event) {
 let accountModalMode = 'edit';
 
 // Activity Status setting (persisted in localStorage)
-let showActivityStatus = localStorage.getItem('gupshup_activity_status') !== 'false';
+let showActivityStatus = true;
 
 // Real users array (synced from registered accounts excluding active user)
 const realUsers = [];
@@ -2645,6 +2678,7 @@ async function syncCloudAccountsAndPresence() {
         name: currentUser.name,
         bio: currentUser.bio || '',
         avatar: currentUser.avatar || '',
+        privacy: accountPrivacy || 'public',
         online: Boolean(currentUser.online && showActivityStatus),
         lastActiveAt: Date.now()
       })
@@ -2940,7 +2974,7 @@ function showToast(msg) {
 
 function toggleActivityStatus(isEnabled) {
   showActivityStatus = isEnabled;
-  localStorage.setItem('gupshup_activity_status', isEnabled ? 'true' : 'false');
+  syncCloudAccountsAndPresence();
   if (!isEnabled) {
     currentUser.lastActiveAt = Date.now();
   }
@@ -3022,6 +3056,8 @@ function openNotifications() {
   renderNotifications();
 syncCloudUI();
 hydrateSavedMedia();
+gsRefreshLiveUsersFromFirebase();
+gsSyncFollowsFromFirebase();
 syncCloudAccountsAndPresence();
 startCloudLiveSync();
 }
@@ -3475,33 +3511,55 @@ function searchExplore(q) {
 
 let viewingUserId = '';
 
-function gsFollowStorageKey() {
-  return 'gupshup_following_v1_' + (currentUser.userId || 'guest');
-}
-function loadFollowingSet() {
+let gsLiveFollowingSet = new Set();
+let gsLiveAllFollowsMap = {};
+
+async function gsSyncFollowsFromFirebase() {
+  const dbUrl = gsGetDbBaseUrl();
+  if (!dbUrl || !currentUser.userId) return;
   try {
-    const arr = JSON.parse(localStorage.getItem(gsFollowStorageKey()) || '[]');
-    return new Set(Array.isArray(arr) ? arr.map(x => String(x).toLowerCase()) : []);
-  } catch { return new Set(); }
+    const res = await fetch(`${dbUrl}/gupshup_social/follows.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    gsLiveAllFollowsMap = (data && typeof data === 'object') ? data : {};
+    const mine = gsLiveAllFollowsMap[currentUser.userId] || {};
+    gsLiveFollowingSet = new Set(
+      Object.keys(mine).filter(k => Boolean(mine[k])).map(k => String(k).toLowerCase())
+    );
+  } catch {}
 }
-function saveFollowingSet(set) {
-  localStorage.setItem(gsFollowStorageKey(), JSON.stringify(Array.from(set)));
+
+function loadFollowingSet() {
+  return new Set(gsLiveFollowingSet);
+}
+
+async function saveFollowingSet(set) {
+  gsLiveFollowingSet = new Set(Array.from(set).map(x => String(x).toLowerCase()));
+  const dbUrl = gsGetDbBaseUrl();
+  if (!dbUrl || !currentUser.userId) return;
+  const payload = {};
+  gsLiveFollowingSet.forEach(uid => { payload[uid] = true; });
+  try {
+    await fetch(`${dbUrl}/gupshup_social/follows/${encodeURIComponent(currentUser.userId)}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    await gsSyncFollowsFromFirebase();
+  } catch {}
 }
 
 function getUserSocialCounts(userId) {
   const uid = String(userId || '').toLowerCase();
-  const following = loadFollowingSet();
-  const followingCount = uid === String(currentUser.userId || '').toLowerCase() ? following.size : 0;
-  let followersCount = following.has(uid) ? 1 : 0;
-  const allAccounts = loadAccounts();
-  allAccounts.forEach(acc => {
-    if (!acc || !acc.userId) return;
-    try {
-      const raw = JSON.parse(localStorage.getItem('gupshup_following_v1_' + acc.userId) || '[]');
-      if (Array.isArray(raw) && raw.some(x => String(x).toLowerCase() === uid)) {
-        followersCount = Math.max(followersCount, 1);
-      }
-    } catch {}
+  const mineObj = gsLiveAllFollowsMap[userId] || gsLiveAllFollowsMap[uid] || {};
+  const followingCount = Object.values(mineObj).filter(Boolean).length;
+  let followersCount = 0;
+  Object.values(gsLiveAllFollowsMap).forEach(map => {
+    if (map && typeof map === 'object') {
+      Object.keys(map).forEach(target => {
+        if (map[target] && String(target).toLowerCase() === uid) followersCount += 1;
+      });
+    }
   });
   return { followersCount, followingCount };
 }
@@ -3528,6 +3586,7 @@ async function openUserProfileModal(userId) {
     } catch {}
   }
 
+  await gsSyncFollowsFromFirebase();
   const isPrivate = (found && found.privacy === 'private');
   const displayName = (found && found.name) || cleanId;
   const avatarUrl = isPrivate ? '' : ((found && found.avatar) || '');
@@ -3608,8 +3667,8 @@ function toggleFollowUser() {
   const nowFollowing = !followingSet.has(key);
   if (nowFollowing) followingSet.add(key);
   else followingSet.delete(key);
-  saveFollowingSet(followingSet);
-  openUserProfileModal(viewingUserId);
+  await saveFollowingSet(followingSet);
+  await openUserProfileModal(viewingUserId);
   showToast(nowFollowing ? `Following @${viewingUserId}` : `Unfollowed @${viewingUserId}`);
 }
 
@@ -3846,7 +3905,7 @@ function switchAccount(targetId) {
     }
   });
   saveAccounts(accounts);
-  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, target.userId);
+  sessionStorage.setItem(SESSION_ACTIVE_ID_KEY, target.userId);
   currentUser.userId = target.userId;
   currentUser.handle = target.userId;
   currentUser.name = target.name;
@@ -3864,13 +3923,13 @@ const THEME_PRESETS = [
   { id: 'tiranga', name: 'Tiranga Luxe', colors: ['#ff9933', '#ffffff', '#138808'] }
 ];
 
-let currentTheme = localStorage.getItem('gupshup_theme_v1') || 'gold';
-let accountPrivacy = localStorage.getItem('gupshup_privacy_v1') || 'public';
+let currentTheme = 'gold';
+let accountPrivacy = 'public';
 
 function applyTheme(themeId) {
   const preset = THEME_PRESETS.find(t => t.id === themeId) || THEME_PRESETS[0];
   currentTheme = preset.id;
-  localStorage.setItem('gupshup_theme_v1', currentTheme);
+  
   document.body.className = 'theme-' + currentTheme;
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', preset.colors[2] || '#0d0b10');
@@ -3917,7 +3976,7 @@ function closePrivacyModal() {
 }
 function setAccountPrivacy(mode) {
   accountPrivacy = mode === 'private' ? 'private' : 'public';
-  localStorage.setItem('gupshup_privacy_v1', accountPrivacy);
+  syncCloudAccountsAndPresence();
   syncPrivacyUI();
   syncProfileUI();
   closePrivacyModal();
@@ -4013,7 +4072,7 @@ function saveAccountProfile() {
   }
 
   saveAccounts(accounts);
-  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, cleanId);
+  sessionStorage.setItem(SESSION_ACTIVE_ID_KEY, cleanId);
   const authUsers = gsLoadAuthUsers();
   const matchedEmail = Object.keys(authUsers).find(k => gsGetIdentityKey(k) === currentUser.userId || (accounts.find(a => a.userId === cleanId)?.email || '').toLowerCase() === k);
   if (matchedEmail) {
@@ -4038,13 +4097,13 @@ const THEME_PRESETS = [
   { id: 'tiranga', name: 'Tiranga Luxe', colors: ['#ff9933', '#ffffff', '#138808'] }
 ];
 
-let currentTheme = localStorage.getItem('gupshup_theme_v1') || 'gold';
-let accountPrivacy = localStorage.getItem('gupshup_privacy_v1') || 'public';
+let currentTheme = 'gold';
+let accountPrivacy = 'public';
 
 function applyTheme(themeId) {
   const preset = THEME_PRESETS.find(t => t.id === themeId) || THEME_PRESETS[0];
   currentTheme = preset.id;
-  localStorage.setItem('gupshup_theme_v1', currentTheme);
+  
   document.body.className = 'theme-' + currentTheme;
   const lbl = document.getElementById('settingsThemeLabel');
   if (lbl) lbl.textContent = preset.name + ' ›';
@@ -4089,7 +4148,7 @@ function closePrivacyModal() {
 }
 function setAccountPrivacy(mode) {
   accountPrivacy = mode === 'private' ? 'private' : 'public';
-  localStorage.setItem('gupshup_privacy_v1', accountPrivacy);
+  syncCloudAccountsAndPresence();
   syncPrivacyUI();
   syncProfileUI();
   closePrivacyModal();
@@ -4136,13 +4195,13 @@ const THEME_PRESETS = [
   { id: 'tiranga', name: 'Tiranga Luxe', colors: ['#ff9933', '#ffffff', '#138808'] }
 ];
 
-let currentTheme = localStorage.getItem('gupshup_theme_v1') || 'gold';
-let accountPrivacy = localStorage.getItem('gupshup_privacy_v1') || 'public';
+let currentTheme = 'gold';
+let accountPrivacy = 'public';
 
 function applyTheme(themeId) {
   const preset = THEME_PRESETS.find(t => t.id === themeId) || THEME_PRESETS[0];
   currentTheme = preset.id;
-  localStorage.setItem('gupshup_theme_v1', currentTheme);
+  
   document.body.className = 'theme-' + currentTheme;
   const lbl = document.getElementById('settingsThemeLabel');
   if (lbl) lbl.textContent = preset.name + ' ›';
@@ -4187,7 +4246,7 @@ function closePrivacyModal() {
 }
 function setAccountPrivacy(mode) {
   accountPrivacy = mode === 'private' ? 'private' : 'public';
-  localStorage.setItem('gupshup_privacy_v1', accountPrivacy);
+  syncCloudAccountsAndPresence();
   syncPrivacyUI();
   syncProfileUI();
   closePrivacyModal();
@@ -4224,11 +4283,12 @@ const GS_AUTH_USERS_KEY = 'gupshup_auth_users_v1';
 let gsPendingAuth = { email: '', name: '', code: '', isSignup: false, isReset: false };
 let gsOtpTimerId = null;
 
+let gsSessionAuthUsers = {};
 function gsLoadAuthUsers() {
-  try { return JSON.parse(localStorage.getItem(GS_AUTH_USERS_KEY) || '{}'); } catch { return {}; }
+  return gsSessionAuthUsers || {};
 }
 function gsSaveAuthUsers(map) {
-  localStorage.setItem(GS_AUTH_USERS_KEY, JSON.stringify(map));
+  gsSessionAuthUsers = map || {};
 }
 
 function gsShowAuthStep(stepId) {
@@ -4416,11 +4476,12 @@ function gsGetIdentityKey(identifier) {
 }
 
 const GS_AUTH_MAP_KEY = 'gupshup_auth_id_map_v1';
+let gsSessionAuthMap = {};
 function gsLoadAuthMap() {
-  try { return JSON.parse(localStorage.getItem(GS_AUTH_MAP_KEY) || '{}'); } catch { return {}; }
+  return gsSessionAuthMap || {};
 }
 function gsSaveAuthMap(m) {
-  localStorage.setItem(GS_AUTH_MAP_KEY, JSON.stringify(m));
+  gsSessionAuthMap = m || {};
 }
 
 async function gsFetchCloudUserProfile(userId) {
@@ -4488,7 +4549,7 @@ async function gsCompleteLogin() {
   });
 
   saveAccounts(accounts);
-  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, resolvedId);
+  sessionStorage.setItem(SESSION_ACTIVE_ID_KEY, resolvedId);
 
   const activeAccount = accounts[accIdx];
   currentUser.userId = activeAccount.userId;

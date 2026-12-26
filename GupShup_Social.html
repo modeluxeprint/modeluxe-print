@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+0<!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
@@ -3031,7 +3031,7 @@ function renderDynamicReels(force = false) {
     const shareCaption = String(v.caption || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     return `
       <article class="reel" data-reel-index="${i}" onclick="gsToggleReelMuteOnTap(event, this)">
-        <video class="reel-video" data-src="${url}" src="${url}" preload="${i === 0 ? 'auto' : 'metadata'}"
+        <video class="reel-video" data-src="${url}" preload="none"
           loop muted playsinline webkit-playsinline disablepictureinpicture data-reel-id="${id}"></video>
         <div class="reelinfo"><span class="reel-badge">Reel • ${gsEscapeHtml(v.duration || 0)}s</span>
           <strong>@${user}</strong>${caption}</div>
@@ -3052,12 +3052,23 @@ function renderDynamicReels(force = false) {
 }
 
 let gsHydrateInFlight = false;
+let gsHydratedMediaSignature = '';
 async function hydrateSavedMedia() {
   if (gsHydrateInFlight) return;
   gsHydrateInFlight = true;
   try {
     const items = await loadAllMediaFromCloudDB();
     items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    // Firebase is polled periodically. Do not rebuild the feed/reels DOM
+    // when the media records have not actually changed.
+    const nextSignature = JSON.stringify(items.map(item => [
+      item.id, item.mediaUrl, item.mediaType, item.caption,
+      item.duration, item.likes, item.createdAt, item.ownerId, item.user
+    ]));
+    if (nextSignature === gsHydratedMediaSignature) return;
+    gsHydratedMediaSignature = nextSignature;
+
     posts.length = 0;
     items.forEach(item => {
       commentsStore[item.id] = commentsStore[item.id] || [];
@@ -3094,7 +3105,7 @@ function startCloudLiveSync() {
     syncProfileUI();
     hydrateSavedMedia();
     syncCloudAccountsAndPresence();
-  }, 5000);
+  }, 15000);
 }
 
 let activeCommentTarget = 'reel_1';
@@ -3611,6 +3622,29 @@ function gsGetMostVisibleReel(articles, container) {
   });
   return bestRatio >= 0.5 ? best : null;
 }
+function gsPrepareReelVideo(v, priority) {
+  if (!v) return;
+  const src = v.dataset.src || '';
+  if (!src) return;
+
+  if (priority === 'none') {
+    v.pause();
+    v.preload = 'none';
+    return;
+  }
+
+  // Attach the URL only when the reel is current or immediately next.
+  // Never call load() repeatedly: doing so can restart an in-progress download.
+  if (!v.dataset.gsSourceAttached) {
+    v.preload = priority === 'active' ? 'auto' : 'metadata';
+    v.setAttribute('src', src);
+    v.dataset.gsSourceAttached = '1';
+    v.load();
+  } else {
+    v.preload = priority === 'active' ? 'auto' : 'metadata';
+  }
+}
+
 function syncReelsPlayback() {
   const pageActive = document.getElementById('reel')?.classList.contains('active');
   const container = document.getElementById('reels');
@@ -3620,56 +3654,58 @@ function syncReelsPlayback() {
     stopAllReelsPlayback();
     return;
   }
+
   const activeArticle = gsGetMostVisibleReel(articles, container);
   const activeVideo = activeArticle?.querySelector('video') || null;
   gsActiveReelVideo = activeVideo;
   const requestId = ++gsReelPlayRequest;
+  const activeIndex = articles.indexOf(activeArticle);
 
-  articles.forEach(article => {
+  articles.forEach((article, index) => {
     const v = article.querySelector('video');
     if (!v) return;
     attachReelRecovery(v);
-    if (v !== activeVideo) {
-      v.pause();
-      v.preload = 'metadata';
-      return;
-    }
-    v.preload = 'auto';
-    const src = v.dataset.src || v.getAttribute('src') || '';
-    if (src && !v.getAttribute('src')) {
-      v.setAttribute('src', src);
-      v.load();
-    } else if (v.readyState === 0 && src) v.load();
 
-    v.muted = gsReelUserMuted;
-    v.volume = gsReelUserMuted ? 0 : 1;
-    const play = () => {
-      if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v ||
-          !document.getElementById('reel')?.classList.contains('active')) return;
-      v.play().catch(() => {
-        if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v) return;
-        // Muted autoplay fallback for mobile browser restrictions.
-        v.muted = true; v.volume = 0;
-        v.play().catch(err => console.warn('Reel playback blocked:', err));
-      });
-    };
-    if (v.readyState >= 2) play();
-    else {
-      if (!v.dataset.gsCanPlayBound) {
+    if (v === activeVideo) {
+      gsPrepareReelVideo(v, 'active');
+      v.muted = gsReelUserMuted;
+      v.volume = gsReelUserMuted ? 0 : 1;
+
+      const play = () => {
+        if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v ||
+            !document.getElementById('reel')?.classList.contains('active')) return;
+        v.play().catch(() => {
+          if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v) return;
+          // Muted autoplay fallback required by many mobile browsers.
+          v.muted = true;
+          v.volume = 0;
+          v.play().catch(err => console.warn('Reel playback blocked:', err));
+        });
+      };
+
+      if (v.readyState >= 2) {
+        play();
+      } else if (!v.dataset.gsCanPlayBound) {
         v.dataset.gsCanPlayBound = '1';
         v.addEventListener('canplay', () => {
           if (gsActiveReelVideo !== v) return;
           v.muted = gsReelUserMuted;
           v.volume = gsReelUserMuted ? 0 : 1;
-          v.play().catch(() => { v.muted = true; v.volume = 0; v.play().catch(() => {}); });
+          v.play().catch(() => {
+            v.muted = true;
+            v.volume = 0;
+            v.play().catch(() => {});
+          });
         });
       }
-      v.muted = true;
-      v.play().catch(() => {});
+    } else if (index === activeIndex + 1) {
+      v.pause();
+      gsPrepareReelVideo(v, 'next');
+    } else {
+      v.pause();
+      v.preload = 'none';
     }
   });
-  const next = articles[articles.indexOf(activeArticle) + 1]?.querySelector('video');
-  if (next) next.preload = 'auto';
 }
 
 function openPage(id, btn) {
@@ -5476,8 +5512,12 @@ document.getElementById('reels')?.addEventListener('scroll', () => {
   gsReelScrollTimer = setTimeout(syncReelsPlayback, 90);
 }, { passive: true });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopAllReelsPlayback();
-  else setTimeout(syncReelsPlayback, 120);
+  if (document.hidden) {
+    gsActiveReelVideo = null;
+    stopAllReelsPlayback();
+  } else {
+    setTimeout(syncReelsPlayback, 180);
+  }
 });
 
 

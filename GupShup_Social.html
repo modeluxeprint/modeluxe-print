@@ -1265,7 +1265,7 @@ body.theme-tiranga .switch input:checked + .slider {
 }
 
 
-/* Video-inspired Auth / OTP Flow (Adapted to GupShup Theme) */
+/* Video-inspired Auth / OTP Flow (Exact User-Panel OTP Verification Design + GupShup Theme) */
 .gs-auth-overlay {
   position: fixed;
   inset: 0;
@@ -1448,121 +1448,6 @@ body.theme-tiranga .switch input:checked + .slider {
   font-weight: 800;
   margin-left: 4px;
 }
-.gs-topbar-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--gold-bright);
-  font-weight: 700;
-  font-size: 14px;
-  margin-bottom: 14px;
-  align-self: flex-start;
-}
-.gs-center-hero {
-  text-align: center;
-  margin: 6px 0 18px;
-}
-.gs-mail-badge {
-  width: 78px;
-  height: 58px;
-  margin: 0 auto 14px;
-  border-radius: 16px;
-  background: var(--gold-grad);
-  color: var(--accent-ink);
-  display: grid;
-  place-items: center;
-  font-size: 28px;
-  box-shadow: 0 12px 26px rgba(234, 179, 84, 0.28);
-}
-.gs-otp-row {
-  display: flex !important;
-  flex-direction: row !important;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 14px;
-  width: 100%;
-}
-.gs-otp-box {
-  flex: 0 0 42px !important;
-  width: 42px !important;
-  max-width: 42px !important;
-  min-width: 0 !important;
-  height: 48px !important;
-  padding: 0 !important;
-  text-align: center;
-  font-size: 19px;
-  font-weight: 850;
-  border-radius: 11px;
-  background: var(--panel);
-  border: 1.5px solid var(--line);
-  color: var(--text);
-  outline: none;
-}
-.gs-otp-box:focus {
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 0 3px rgba(234, 179, 84, 0.18);
-}
-.gs-otp-box.err {
-  border-color: var(--rose);
-  color: #ff8fa8;
-  animation: gsShake 0.28s ease;
-}
-@keyframes gsShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
-}
-.gs-resend-text {
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--muted);
-  margin-top: 6px;
-}
-.gs-resend-text button { color: var(--gold-bright); font-weight: 800; }
-.gs-loader-ring {
-  width: 78px;
-  height: 78px;
-  margin: 26px auto 18px;
-  border-radius: 50%;
-  border: 5px solid transparent;
-  border-top-color: var(--gold-bright);
-  border-right-color: var(--rose);
-  animation: gsSpin 0.85s linear infinite;
-}
-@keyframes gsSpin { to { transform: rotate(360deg); } }
-.gs-verified-hex {
-  width: 82px;
-  height: 82px;
-  margin: 18px auto 14px;
-  border-radius: 22px;
-  background: var(--gold-grad);
-  color: var(--accent-ink);
-  display: grid;
-  place-items: center;
-  font-size: 38px;
-  font-weight: 900;
-  box-shadow: 0 14px 30px rgba(234, 179, 84, 0.35);
-}
-.gs-auth-err {
-  color: #ff7b9c;
-  font-size: 12.5px;
-  min-height: 18px;
-  margin-top: 6px;
-  text-align: center;
-}
-.gs-demo-hint {
-  font-size: 11.5px;
-  color: var(--gold-bright);
-  background: rgba(234, 179, 84, 0.12);
-  border: 1px solid rgba(234, 179, 84, 0.3);
-  border-radius: 10px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
-  text-align: center;
-}
-
-
 .gs-auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1583,6 +1468,313 @@ body.theme-tiranga .switch input:checked + .slider {
 .gs-auth-tab.active {
   background: var(--gold-grad);
   color: var(--accent-ink);
+}
+.gs-auth-err {
+  color: #ff7b9c;
+  font-size: 12.5px;
+  min-height: 18px;
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* Exact User-Panel OTP Verification Screen Design (#authStepOtp) */
+#authStepOtp.active {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  min-height: 100dvh !important;
+  background: #ffffff !important;
+  color: #26263b !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  animation: mlmOtpWhiteScreen .45s ease-out both !important;
+}
+#authStepOtp .gs-otp-white-wrap {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  min-height: 100dvh !important;
+  box-sizing: border-box !important;
+  padding: 0 25px 36px !important;
+  background: #ffffff !important;
+}
+#authStepOtp .mlm-otp-screen-head {
+  display: flex !important;
+  position: relative !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 15vh 8px 22px !important;
+}
+#authStepOtp .mlm-otp-back {
+  position: absolute !important;
+  left: 0 !important;
+  top: 18px !important;
+  width: 34px !important;
+  height: 34px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #f6f6fa !important;
+  color: #34344b !important;
+  font: 28px/30px Arial, sans-serif !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+}
+#authStepOtp .mlm-mail-illustration {
+  display: grid !important;
+  place-items: center !important;
+  width: 64px !important;
+  height: 52px !important;
+  margin: 0 auto 20px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: linear-gradient(145deg, #635cf1, #423be0) !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  box-shadow: 0 7px 20px #5046df35 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  transform-origin: center !important;
+  animation: mlmEnvelopePop .72s cubic-bezier(.18,.85,.25,1.25) .15s both !important;
+}
+#authStepOtp .mlm-mail-illustration::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 31px;
+  background: linear-gradient(140deg, #a9a7ff, #7770fa);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+#authStepOtp .mlm-mail-illustration::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 31px;
+  background: linear-gradient(145deg, #5048e8, #7169f6);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+#authStepOtp .mlm-otp-screen-head h2 {
+  display: block !important;
+  margin: 0 0 7px !important;
+  color: #26263b !important;
+  font: 500 22px Georgia, "Times New Roman", serif !important;
+  letter-spacing: -.3px !important;
+  animation: mlmOtpTextIn .5s ease-out .45s both !important;
+}
+#authStepOtp .mlm-otp-screen-head p {
+  display: block !important;
+  max-width: 280px !important;
+  margin: 0 !important;
+  color: #9292a2 !important;
+  font: 12px/1.55 Georgia, "Times New Roman", serif !important;
+  animation: mlmOtpTextIn .5s ease-out .55s both !important;
+}
+#authStepOtp .mlm-otp-screen-head p strong {
+  color: #26263b !important;
+  font-weight: 700 !important;
+}
+#authStepOtp .gs-demo-hint {
+  margin: 10px auto 0 !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  background: #f1f0ff !important;
+  border: 1px solid #d9d6ff !important;
+  color: #5547e4 !important;
+  font: 600 11.5px Georgia, "Times New Roman", serif !important;
+  display: inline-block !important;
+}
+#authStepOtp .gs-otp-row {
+  display: grid !important;
+  position: relative !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  margin: 13px auto 8px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+#authStepOtp .gs-otp-box {
+  display: block !important;
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: none !important;
+  height: 43px !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid #e1e1e9 !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  color: #5547e4 !important;
+  text-align: center !important;
+  font: 600 17px Georgia, "Times New Roman", serif !important;
+  box-shadow: 0 2px 8px #29294a0a !important;
+  transform-origin: center !important;
+  animation: mlmOtpBoxFlyIn .68s cubic-bezier(.2,.8,.25,1.25) both !important;
+  outline: none !important;
+}
+#authStepOtp .gs-otp-box:nth-child(1) { animation-delay: .48s !important; }
+#authStepOtp .gs-otp-box:nth-child(2) { animation-delay: .56s !important; }
+#authStepOtp .gs-otp-box:nth-child(3) { animation-delay: .64s !important; }
+#authStepOtp .gs-otp-box:nth-child(4) { animation-delay: .72s !important; }
+#authStepOtp .gs-otp-box:nth-child(5) { animation-delay: .80s !important; }
+#authStepOtp .gs-otp-box:nth-child(6) { animation-delay: .88s !important; }
+#authStepOtp .gs-otp-box:focus {
+  border: 1.5px solid #6858ee !important;
+  box-shadow: 0 0 0 3px #6858ee18 !important;
+}
+#authStepOtp .gs-otp-box.err {
+  border-color: #e11d48 !important;
+  color: #e11d48 !important;
+  animation: gsShake 0.32s ease !important;
+}
+#authStepOtp .gs-auth-err {
+  color: #e11d48 !important;
+  font: 12px Georgia, "Times New Roman", serif !important;
+  min-height: 18px !important;
+  margin-top: 6px !important;
+  text-align: center !important;
+}
+#authStepOtp .gs-resend-text {
+  text-align: center !important;
+  font: 12px Georgia, "Times New Roman", serif !important;
+  color: #9292a2 !important;
+  margin-top: 6px !important;
+}
+#authStepOtp .gs-resend-text button {
+  color: #5547e4 !important;
+  font-weight: 700 !important;
+}
+#authStepOtp .mlm-verify-btn {
+  display: block !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  min-height: 46px !important;
+  margin: 20px auto 0 !important;
+  padding: 12px 16px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(105deg, #6658ed, #4c40df) !important;
+  color: #ffffff !important;
+  font: 600 14px Georgia, "Times New Roman", serif !important;
+  box-shadow: 0 5px 14px #5b4ce822 !important;
+  animation: mlmOtpTextIn .5s ease-out .95s both !important;
+}
+
+/* Verifying State: 6 Real OTP Cells Assemble Into Slow Rotating Ring */
+#authStepOtp.mlm-verifying .mlm-otp-screen-head {
+  padding-top: 18vh !important;
+}
+#authStepOtp.mlm-verifying .mlm-otp-screen-head h2 {
+  font-size: 0 !important;
+}
+#authStepOtp.mlm-verifying .mlm-otp-screen-head h2::after {
+  content: "Checking your code";
+  font: 500 20px Georgia, "Times New Roman", serif;
+  color: #292943;
+}
+#authStepOtp.mlm-verifying .mlm-otp-screen-head p,
+#authStepOtp.mlm-verifying .gs-demo-hint,
+#authStepOtp.mlm-verifying .gs-resend-text,
+#authStepOtp.mlm-verifying .mlm-verify-btn {
+  display: none !important;
+  visibility: hidden !important;
+}
+#authStepOtp.mlm-verifying .gs-otp-row {
+  display: block !important;
+  position: relative !important;
+  width: 220px !important;
+  height: 220px !important;
+  min-height: 220px !important;
+  margin: 24px auto 28px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  transform-origin: 50% 50% !important;
+  animation: mlmSixBoxRingTurn 14s linear 1.65s infinite !important;
+}
+#authStepOtp.mlm-verifying .gs-otp-box {
+  display: grid !important;
+  place-items: center !important;
+  position: absolute !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  height: 40px !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 2px solid #ffffff !important;
+  border-radius: 12px !important;
+  background: linear-gradient(145deg, #9a8bff, #5946ed) !important;
+  color: #ffffff !important;
+  text-align: center !important;
+  font: 700 15px Georgia, "Times New Roman", serif !important;
+  box-shadow: 0 5px 16px #6653ed55, inset 0 1px 4px #ffffff77 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  transform-origin: center !important;
+  animation: mlmSixBoxJoinRing 1.45s cubic-bezier(.2,.72,.22,1) both !important;
+}
+#authStepOtp.mlm-verifying .gs-otp-box:nth-child(1) { left: 90px !important; top: 0 !important; --join-x: -110px; --join-y: 132px; animation-delay: .75s !important; }
+#authStepOtp.mlm-verifying .gs-otp-box:nth-child(2) { left: 158px !important; top: 45px !important; --join-x: -66px; --join-y: 132px; animation-delay: .60s !important; }
+#authStepOtp.mlm-verifying .gs-otp-box:nth-child(3) { left: 158px !important; top: 125px !important; --join-x: -22px; --join-y: 132px; animation-delay: .45s !important; }
+#authStepOtp.mlm-verifying .gs-otp-box:nth-child(4) { left: 90px !important; top: 180px !important; --join-x: 22px; --join-y: 132px; animation-delay: .30s !important; }
+#authStepOtp.mlm-verifying .gs-otp-box:nth-child(5) { left: 22px !important; top: 125px !important; --join-x: 66px; --join-y: 132px; animation-delay: .15s !important; }
+#authStepOtp.mlm-verifying .gs-otp-box:nth-child(6) { left: 22px !important; top: 45px !important; --join-x: 110px; --join-y: 132px; animation-delay: 0s !important; }
+
+@keyframes mlmOtpWhiteScreen {
+  from { opacity: .2; transform: scale(.94); border-radius: 28px; }
+  to { opacity: 1; transform: scale(1); border-radius: 0; }
+}
+@keyframes mlmEnvelopePop {
+  0% { opacity: 0; transform: translateY(-45px) scale(.18) rotate(-18deg); }
+  65% { opacity: 1; transform: translateY(5px) scale(1.12) rotate(3deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes mlmOtpTextIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mlmOtpBoxFlyIn {
+  0% { opacity: 0; transform: translate(-78px,-90px) scale(.25) rotate(-20deg); }
+  65% { opacity: 1; transform: translate(0,5px) scale(1.08) rotate(2deg); }
+  100% { opacity: 1; transform: translate(0,0) scale(1) rotate(0); }
+}
+@keyframes mlmSixBoxJoinRing {
+  0% { opacity: .12; transform: translate(var(--join-x), var(--join-y)) scale(.48) rotate(-35deg); filter: blur(2px); }
+  58% { opacity: 1; transform: translate(0, -5px) scale(1.12) rotate(5deg); filter: blur(0); }
+  78% { transform: translate(0, 2px) scale(.96) rotate(-2deg); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); filter: blur(0); }
+}
+@keyframes mlmSixBoxRingTurn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes gsShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+@media (max-width: 380px) {
+  #authStepOtp .gs-otp-white-wrap { padding-left: 20px !important; padding-right: 20px !important; }
+  #authStepOtp .gs-otp-row { gap: 5px !important; }
+  #authStepOtp.mlm-verifying .gs-otp-row { scale: .88 !important; }
 }
 
 </style>
@@ -1839,24 +2031,24 @@ body.theme-tiranga .switch input:checked + .slider {
       </div>
     </div>
 
-    <!-- Step 2: Check Your Email (6-digit OTP) -->
+    <!-- Step 2 & 3: Exact User-Panel OTP Verification Screen + 6-Box Ring Loader -->
     <div class="gs-auth-step" id="authStepOtp">
-      <div class="gs-auth-body">
-        <button type="button" class="gs-topbar-back" onclick="gsBackToLogin()">‹ Back</button>
-        <div class="gs-center-hero">
-          <div class="gs-mail-badge">✉</div>
-          <h2 class="gs-auth-title" id="otpHeading" style="font-size:26px">Check your email</h2>
-          <p class="gs-auth-sub" style="margin-bottom:10px">Enter the code sent to<br><strong id="otpEmailDisplay" style="color:var(--text)">user@example.com</strong></p>
-          <div class="gs-demo-hint" id="otpDemoHint">OTP: ------</div>
+      <div class="gs-otp-white-wrap">
+        <div class="mlm-otp-screen-head">
+          <button type="button" class="mlm-otp-back" onclick="gsBackToLogin()" aria-label="Back">‹</button>
+          <div class="mlm-mail-illustration" aria-hidden="true">✉</div>
+          <h2 id="otpHeading">Check your code</h2>
+          <p>We sent a verification code to<br><strong id="otpEmailDisplay">your mobile number</strong></p>
+          <div class="gs-demo-hint" id="otpDemoHint" style="display:none"></div>
         </div>
 
-        <div class="gs-otp-row" id="gsOtpRow">
-          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 1">
-          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 2">
-          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 3">
-          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 4">
-          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 5">
-          <input class="gs-otp-box" inputmode="numeric" maxlength="1" aria-label="Digit 6">
+        <div class="gs-otp-row" id="gsOtpRow" role="group" aria-label="Six digit OTP">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" type="tel" autocomplete="one-time-code" aria-label="OTP digit 1">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" type="tel" aria-label="OTP digit 2">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" type="tel" aria-label="OTP digit 3">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" type="tel" aria-label="OTP digit 4">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" type="tel" aria-label="OTP digit 5">
+          <input class="gs-otp-box" inputmode="numeric" maxlength="1" type="tel" aria-label="OTP digit 6">
         </div>
 
         <div class="gs-auth-err" id="otpErrText"></div>
@@ -1864,28 +2056,7 @@ body.theme-tiranga .switch input:checked + .slider {
           <span id="otpTimerText">Resend code in 30s</span>
           <button type="button" id="otpResendBtn" onclick="gsResendOtp()" style="display:none;margin-left:6px">Resend</button>
         </div>
-        <button type="button" class="gs-auth-btn" onclick="gsVerifyOtpCode()">Verify Code</button>
-      </div>
-    </div>
-
-    <!-- Step 3: Checking Your Code -->
-    <div class="gs-auth-step" id="authStepChecking">
-      <div class="gs-auth-body" style="justify-content:center;align-items:center;text-align:center">
-        <div class="gs-mail-badge">✉</div>
-        <h2 class="gs-auth-title" style="font-size:25px">Checking your code</h2>
-        <div class="gs-loader-ring"></div>
-        <p class="gs-auth-sub">Verifying your 6-digit code...</p>
-      </div>
-    </div>
-
-    <!-- Step 4: You're Verified -->
-    <div class="gs-auth-step" id="authStepVerified">
-      <div class="gs-auth-body" style="justify-content:center;align-items:center;text-align:center">
-        <div class="gs-mail-badge">✉</div>
-        <h2 class="gs-auth-title" style="font-size:26px">You're verified</h2>
-        <p class="gs-auth-sub">Your account is verified.</p>
-        <div class="gs-verified-hex">✓</div>
-        <button type="button" class="gs-auth-btn" onclick="gsCompleteLogin()">Continue to Dashboard</button>
+        <button type="button" class="mlm-verify-btn" id="gsVerifySubmitBtn" onclick="gsVerifyOtpCode()">Verify OTP &amp; Log In</button>
       </div>
     </div>
   </div>
@@ -3150,9 +3321,95 @@ function filterChats(q) {
 }
 
 function searchExplore(q) {
-  if (!posts.length) return;
-  const filtered = posts.filter(p => p.user.toLowerCase().includes(q.toLowerCase()) || p.caption.toLowerCase().includes(q.toLowerCase()));
-  document.getElementById('explore').innerHTML = `<div class="grid">` + filtered.map(p => `<div class="tile">${p.emoji}</div>`).join('') + `</div>`;
+  const query = (q || '').trim().toLowerCase().replace(/^@/, '');
+  const exploreEl = document.getElementById('explore');
+  const allAccounts = loadAccounts();
+  const cloudUsers = realUsers.map(u => ({
+    userId: u.userId,
+    name: u.name || u.userId,
+    avatar: u.avatar || '',
+    online: Boolean(u.online),
+    lastActiveAt: u.lastActiveAt || Date.now()
+  }));
+  const mergedMap = new Map();
+  allAccounts.forEach(a => {
+    if (a && a.userId) mergedMap.set(a.userId.toLowerCase(), a);
+  });
+  cloudUsers.forEach(u => {
+    if (u && u.userId) mergedMap.set(u.userId.toLowerCase(), { ...mergedMap.get(u.userId.toLowerCase()), ...u });
+  });
+  const usersList = Array.from(mergedMap.values());
+
+  if (!query) {
+    if (!posts.length) {
+      exploreEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><h4>Nothing to explore yet</h4><p>Real users ke posts yahan dikhenge.</p></div>`;
+      return;
+    }
+    const imagePosts = posts.filter(p => p.mediaType !== 'video');
+    exploreEl.innerHTML = `<div class="grid">` + imagePosts.map(p => `<div class="tile">${p.mediaUrl ? `<img src="${p.mediaUrl}" alt="Tile" style="width:100%;height:100%;object-fit:cover">` : p.emoji}</div>`).join('') + `</div>`;
+    return;
+  }
+
+  const matchedUsers = usersList.filter(u =>
+    String(u.userId || '').toLowerCase().includes(query) ||
+    String(u.name || '').toLowerCase().includes(query)
+  );
+  const matchedPosts = posts.filter(p =>
+    String(p.user || '').toLowerCase().includes(query) ||
+    String(p.ownerId || '').toLowerCase().includes(query) ||
+    String(p.caption || '').toLowerCase().includes(query)
+  );
+
+  let htmlOut = '';
+  if (matchedUsers.length) {
+    htmlOut += `<div style="padding:4px 15px 10px;font-size:12px;color:var(--gold-bright);font-weight:700">Accounts (${matchedUsers.length})</div>`;
+    htmlOut += matchedUsers.map(u => `
+      <div class="chatrow" onclick="openSearchedUser('${u.userId}')">
+        <div class="avatar-wrap">
+          <div class="avatar">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : (u.name || u.userId)[0].toUpperCase()}</div>
+          ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="username">@${u.userId}</div>
+          <div class="sub">${u.name || u.userId}</div>
+        </div>
+        <span style="font-size:12px;color:var(--gold-bright);font-weight:700">View ›</span>
+      </div>
+    `).join('');
+  }
+
+  if (matchedPosts.length) {
+    const imgMatched = matchedPosts.filter(p => p.mediaType !== 'video');
+    if (imgMatched.length) {
+      htmlOut += `<div style="padding:12px 15px 8px;font-size:12px;color:var(--gold-bright);font-weight:700">Posts (${imgMatched.length})</div>`;
+      htmlOut += `<div class="grid">` + imgMatched.map(p => `<div class="tile">${p.mediaUrl ? `<img src="${p.mediaUrl}" alt="Tile" style="width:100%;height:100%;object-fit:cover">` : p.emoji}</div>`).join('') + `</div>`;
+    }
+  }
+
+  if (!htmlOut) {
+    htmlOut = `<div class="empty-state"><div class="empty-icon">🔍</div><h4>No ID found</h4><p>@${query} se koi account ya post nahi mila.</p></div>`;
+  }
+  exploreEl.innerHTML = htmlOut;
+}
+
+function openSearchedUser(userId) {
+  const cleanId = String(userId || '').replace(/^@/, '');
+  const accounts = loadAccounts();
+  const found = accounts.find(a => a.userId.toLowerCase() === cleanId.toLowerCase()) ||
+    realUsers.find(u => u.userId.toLowerCase() === cleanId.toLowerCase());
+  const targetName = (found && found.name) || cleanId;
+  const targetAvatar = (found && found.avatar) || '';
+  const targetOnline = Boolean(found && found.online);
+  const targetLast = (found && found.lastActiveAt) || Date.now();
+
+  document.getElementById('chatUser').innerText = `@${cleanId} • ${targetName}`;
+  const hAv = document.getElementById('chatHeaderAvatar');
+  if (hAv) renderAvatarContent(hAv, targetAvatar, targetName);
+  document.getElementById('chatHeaderDot').style.display = (showActivityStatus && targetOnline) ? 'block' : 'none';
+  document.getElementById('chatUserStatus').innerText = formatLastActive({ online: targetOnline, lastActiveAt: targetLast });
+  document.getElementById('chatUserStatus').style.color = targetOnline ? 'var(--green)' : 'var(--muted)';
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('chatView').classList.add('show');
 }
 
 function openChat(i) {
@@ -3648,7 +3905,7 @@ function gsSaveAuthUsers(map) {
 }
 
 function gsShowAuthStep(stepId) {
-  ['authStepLogin', 'authStepOtp', 'authStepChecking', 'authStepVerified'].forEach(id => {
+  ['authStepLogin', 'authStepOtp'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', id === stepId);
   });
@@ -3756,9 +4013,10 @@ function gsSendOtpFlow(isReset = false) {
   errEl.textContent = '';
   document.getElementById('otpEmailDisplay').textContent = gsPendingAuth.email;
   document.getElementById('otpHeading').textContent = isReset ? 'Reset code sent' : 'Check your email';
-  document.getElementById('otpDemoHint').textContent = `Demo OTP Code: ${code}`;
+  const hEl = document.getElementById('otpDemoHint'); hEl.style.display = 'inline-block'; hEl.textContent = `Demo OTP: ${code}`;
   document.getElementById('otpErrText').textContent = '';
 
+  document.getElementById('authStepOtp')?.classList.remove('mlm-verifying');
   gsShowAuthStep('authStepOtp');
   gsBindOtpInputs();
   gsStartOtpCountdown(30);
@@ -3767,7 +4025,7 @@ function gsSendOtpFlow(isReset = false) {
 function gsResendOtp() {
   const code = String(Math.floor(100000 + Math.random() * 900000));
   gsPendingAuth.code = code;
-  document.getElementById('otpDemoHint').textContent = `Demo OTP Code: ${code}`;
+  const hEl = document.getElementById('otpDemoHint'); hEl.style.display = 'inline-block'; hEl.textContent = `Demo OTP: ${code}`;
   document.getElementById('otpErrText').textContent = '';
   gsBindOtpInputs();
   gsStartOtpCountdown(30);
@@ -3782,10 +4040,10 @@ function gsVerifyOtpCode() {
     errEl.textContent = 'Poora 6-digit code enter karein.';
     return;
   }
-  gsShowAuthStep('authStepChecking');
+  document.getElementById('authStepOtp')?.classList.add('mlm-verifying');
   setTimeout(() => {
     if (entered !== gsPendingAuth.code) {
-      gsShowAuthStep('authStepOtp');
+      document.getElementById('authStepOtp')?.classList.remove('mlm-verifying');
       boxes.forEach(b => b.classList.add('err'));
       errEl.textContent = "Let's try again — That code isn't right.";
       return;
@@ -3798,7 +4056,7 @@ function gsVerifyOtpCode() {
       verifiedAt: Date.now()
     };
     gsSaveAuthUsers(users);
-    gsCompleteLogin();
+    setTimeout(() => gsCompleteLogin(), 1350);
   }, 1100);
 }
 
@@ -3815,8 +4073,9 @@ function gsQuickProvider(provider) {
   };
   document.getElementById('otpEmailDisplay').textContent = gsPendingAuth.email;
   document.getElementById('otpHeading').textContent = `${provider} OTP Check`;
-  document.getElementById('otpDemoHint').textContent = `Demo OTP Code: ${code}`;
+  const hEl = document.getElementById('otpDemoHint'); hEl.style.display = 'inline-block'; hEl.textContent = `Demo OTP: ${code}`;
   document.getElementById('otpErrText').textContent = '';
+  document.getElementById('authStepOtp')?.classList.remove('mlm-verifying');
   gsShowAuthStep('authStepOtp');
   gsBindOtpInputs();
   gsStartOtpCountdown(30);
@@ -3880,6 +4139,7 @@ function gsCompleteLogin() {
   syncRealUsersFromRegistry();
   syncProfileUI();
   updateActivityUI();
+  document.getElementById('authStepOtp')?.classList.remove('mlm-verifying');
   document.getElementById('gsAuthOverlay').classList.remove('show');
   syncCloudAccountsAndPresence();
   hydrateSavedMedia();
@@ -4027,11 +4287,16 @@ window.gsSendOtpFlow = async function(isReset = false) {
     document.getElementById('otpHeading').textContent = 'Check your SMS';
     const hint = document.getElementById('otpDemoHint');
     if (hint) {
-      hint.textContent = result.mode === 'live'
-        ? '6-digit OTP sent to your mobile number.'
-        : `Demo SMS OTP: ${result.code}`;
+      if (result.mode === 'live') {
+        hint.style.display = 'none';
+        hint.textContent = '';
+      } else {
+        hint.style.display = 'inline-block';
+        hint.textContent = `Demo OTP: ${result.code}`;
+      }
     }
     document.getElementById('otpErrText').textContent = '';
+    document.getElementById('authStepOtp')?.classList.remove('mlm-verifying');
     gsShowAuthStep('authStepOtp');
     gsBindOtpInputs();
     gsStartOtpCountdown(30);
@@ -4055,7 +4320,7 @@ window.gsVerifyOtpCode = async function() {
     errEl.textContent = 'Poora 6-digit SMS OTP enter karein.';
     return;
   }
-  gsShowAuthStep('authStepChecking');
+  document.getElementById('authStepOtp')?.classList.add('mlm-verifying');
   try {
     const verifyUrl = sm.endpoint
       ? (/\/send$/.test(sm.endpoint) ? sm.endpoint.replace(/\/send$/, '/verify') : sm.endpoint)
@@ -4081,7 +4346,7 @@ window.gsVerifyOtpCode = async function() {
     gsSaveAuthUsers(users);
     gsCompleteLogin();
   } catch (err) {
-    gsShowAuthStep('authStepOtp');
+    document.getElementById('authStepOtp')?.classList.remove('mlm-verifying');
     boxes.forEach(b => b.classList.add('err'));
     errEl.textContent = "Let's try again — SMS OTP verify nahi hua.";
   }

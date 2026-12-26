@@ -1,4 +1,4 @@
-0<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
@@ -395,9 +395,7 @@ button:focus, button:active { outline: none; }
   height: calc(100dvh - 140px);
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
-  scroll-behavior: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -418,8 +416,6 @@ button:focus, button:active { outline: none; }
   padding: 18px;
   background: var(--surface-grad);
   overflow: hidden;
-  isolation: isolate;
-  background: #090909;
 }
 .reel .reelcenter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 75px; user-select: none; }
 .reelinfo { position: relative; z-index: 1; max-width: 78%; text-shadow: 0 2px 8px #000; }
@@ -1264,25 +1260,8 @@ body.theme-tiranga .switch input:checked + .slider {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  background: #000;
+  object-fit: cover;
   z-index: 0;
-  display: block;
-}
-
-.reel-buffering::after {
-  content: 'Loading video…';
-  position: absolute; z-index: 3; left: 50%; top: 50%;
-  transform: translate(-50%, -50%); padding: 7px 12px;
-  border-radius: 20px; background: rgba(0,0,0,.58);
-  color: #fff; font-size: 12px; pointer-events: none;
-}
-.reel-error::after {
-  content: 'Video load nahi hua — network/URL check karein';
-  position: absolute; z-index: 3; left: 12%; right: 12%; top: 50%;
-  transform: translateY(-50%); text-align: center; padding: 10px;
-  border-radius: 10px; background: rgba(0,0,0,.72);
-  color: #fff; font-size: 12px; pointer-events: none;
 }
 .reel-badge {
   display: inline-block;
@@ -2104,6 +2083,13 @@ body.theme-tiranga .switch input:checked + .slider {
         <div class="setting" onclick="openCloudConfigModal()" style="cursor:pointer">
           <div>Cloud Storage (Firebase / R2 / Cloudinary)</div>
           <span id="settingsCloudLabel" style="color:var(--gold-bright)">Not Connected ›</span>
+        </div>
+        <div class="setting">
+          <div class="setting-info">
+            <div>System Push Alerts (Notification &amp; Msg)</div>
+            <small id="pushAlertStatusDesc">Tap to enable mobile/browser system alerts</small>
+          </div>
+          <button type="button" class="secondary" id="enablePushAlertBtn" onclick="gsRequestSystemAlertPermission()" style="flex:0 0 auto;padding:8px 12px">Enable</button>
         </div>
         <div class="setting">About GupShup Social <span>›</span></div>
       </div>
@@ -2995,80 +2981,66 @@ function toggleCameraRecording() {
   }, 60000);
 }
 
-function gsEscapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[ch]));
-}
-let gsRenderedReelsSignature = '';
-
-function renderDynamicReels(force = false) {
+function renderDynamicReels() {
   const reelsContainer = document.getElementById('reels');
   if (!reelsContainer) return;
   const videoPosts = posts.filter(p => p.mediaType === 'video' && p.mediaUrl);
-  const signature = JSON.stringify(videoPosts.map(v => [v.id, v.mediaUrl, v.caption, v.user, v.duration, Boolean(v.liked)]));
-  if (!force && signature === gsRenderedReelsSignature &&
-      reelsContainer.querySelectorAll('.reel').length === videoPosts.length + 1) return;
-  gsRenderedReelsSignature = signature;
-
   const baseReel = `
     <article class="reel">
       <div class="reelcenter" ondblclick="this.parentElement.querySelector('.like-btn').classList.add('liked')">🎬</div>
-      <div class="reelinfo"><strong id="reelUser">@${gsEscapeHtml(currentUser.handle)}</strong>
-        Welcome to GupShup Social ✨<div class="sub">#gupshupsocial #reels</div></div>
+      <div class="reelinfo">
+        <strong id="reelUser">@${currentUser.handle}</strong>
+        Welcome to GupShup Social ✨
+        <div class="sub">#gupshupsocial #reels</div>
+      </div>
       <div class="reeltools">
         <button class="like-btn" onclick="this.classList.toggle('liked')" aria-label="Like">
-          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><small>Like</small></button>
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <small>Like</small>
+        </button>
         <button onclick="openComments('reel_1')" aria-label="Comment">
-          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><small>Comment</small></button>
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <small>Comment</small>
+        </button>
         <button onclick="openShare('Welcome to GupShup Social ✨')" aria-label="Share">
-          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><small>Share</small></button>
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <small>Share</small>
+        </button>
       </div>
-    </article>`;
-  const userReels = videoPosts.map((v, i) => {
-    const url = gsEscapeHtml(v.mediaUrl), caption = gsEscapeHtml(v.caption);
-    const user = gsEscapeHtml(v.user), id = gsEscapeHtml(v.id);
-    const shareCaption = String(v.caption || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    return `
-      <article class="reel" data-reel-index="${i}" onclick="gsToggleReelMuteOnTap(event, this)">
-        <video class="reel-video" data-src="${url}" preload="none"
-          loop muted playsinline webkit-playsinline disablepictureinpicture data-reel-id="${id}"></video>
-        <div class="reelinfo"><span class="reel-badge">Reel • ${gsEscapeHtml(v.duration || 0)}s</span>
-          <strong>@${user}</strong>${caption}</div>
-        <div class="reeltools">
-          <button class="like-btn ${v.liked ? 'liked' : ''}" onclick="event.stopPropagation();this.classList.toggle('liked')" aria-label="Like">
-            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><small>Like</small></button>
-          <button onclick="event.stopPropagation();openComments('${id}')" aria-label="Comment">
-            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><small>Comment</small></button>
-          <button onclick="event.stopPropagation();openShare('${shareCaption}')" aria-label="Share">
-            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><small>Share</small></button>
-        </div>
-      </article>`;
-  }).join('');
-  const oldTop = reelsContainer.scrollTop;
+    </article>
+  `;
+  const userReels = videoPosts.map((v, i) => `
+    <article class="reel" data-reel-index="${i}" onclick="gsToggleReelMuteOnTap(event, this)">
+      <video class="reel-video" data-src="${v.mediaUrl}" src="${v.mediaUrl}" preload="${i <= 2 ? 'auto' : 'metadata'}" loop playsinline webkit-playsinline data-reel-id="${v.id}"></video>
+      <div class="reelinfo">
+        <span class="reel-badge">Reel • ${v.duration || 0}s</span>
+        <strong>@${v.user}</strong>
+        ${v.caption}
+      </div>
+      <div class="reeltools">
+        <button class="like-btn ${v.liked ? 'liked' : ''}" onclick="this.classList.toggle('liked')" aria-label="Like">
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <small>Like</small>
+        </button>
+        <button onclick="openComments('${v.id}')" aria-label="Comment">
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <small>Comment</small>
+        </button>
+        <button onclick="openShare('${v.caption.replace(/'/g, "")}')" aria-label="Share">
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <small>Share</small>
+        </button>
+      </div>
+    </article>
+  `).join('');
   reelsContainer.innerHTML = userReels + baseReel;
-  reelsContainer.scrollTop = oldTop;
-  setTimeout(syncReelsPlayback, 80);
+  setTimeout(syncReelsPlayback, 100);
 }
 
-let gsHydrateInFlight = false;
-let gsHydratedMediaSignature = '';
 async function hydrateSavedMedia() {
-  if (gsHydrateInFlight) return;
-  gsHydrateInFlight = true;
   try {
     const items = await loadAllMediaFromCloudDB();
     items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-    // Firebase is polled periodically. Do not rebuild the feed/reels DOM
-    // when the media records have not actually changed.
-    const nextSignature = JSON.stringify(items.map(item => [
-      item.id, item.mediaUrl, item.mediaType, item.caption,
-      item.duration, item.likes, item.createdAt, item.ownerId, item.user
-    ]));
-    if (nextSignature === gsHydratedMediaSignature) return;
-    gsHydratedMediaSignature = nextSignature;
-
     posts.length = 0;
     items.forEach(item => {
       commentsStore[item.id] = commentsStore[item.id] || [];
@@ -3089,11 +3061,7 @@ async function hydrateSavedMedia() {
     });
     renderFeed();
     renderDynamicReels();
-  } catch (err) {
-    console.warn('Cloud media refresh failed:', err);
-  } finally {
-    gsHydrateInFlight = false;
-  }
+  } catch {}
 }
 
 function startCloudLiveSync() {
@@ -3105,7 +3073,7 @@ function startCloudLiveSync() {
     syncProfileUI();
     hydrateSavedMedia();
     syncCloudAccountsAndPresence();
-  }, 15000);
+  }, 5000);
 }
 
 let activeCommentTarget = 'reel_1';
@@ -3576,134 +3544,132 @@ function updateHeaderTitle(pageId) {
 
 function stopAllReelsPlayback() {
   document.querySelectorAll('#reels video').forEach(v => {
-    try { v.pause(); } catch {}
+    try {
+      v.muted = true;
+      v.volume = 0;
+      v.pause();
+      v.currentTime = 0;
+    } catch {}
   });
 }
-let gsReelUserMuted = true;
-let gsActiveReelVideo = null;
-let gsReelPlayRequest = 0;
+
+let gsReelUserMuted = false;
 
 function gsApplyMuteStateToAllReels() {
-  document.querySelectorAll('#reels video').forEach(v => {
-    const active = v === gsActiveReelVideo;
-    v.muted = !active || gsReelUserMuted;
-    v.volume = (!active || gsReelUserMuted) ? 0 : 1;
+  document.querySelectorAll('#reels video').forEach(vid => {
+    try { vid.muted = gsReelUserMuted; } catch {}
   });
 }
+
 function gsToggleReelMuteOnTap(event, article) {
-  if (event?.target?.closest('.reeltools, .reelinfo, button')) return;
+  if (event && event.target && event.target.closest('.reeltools, .reelinfo, button')) return;
   gsReelUserMuted = !gsReelUserMuted;
   gsApplyMuteStateToAllReels();
-  const v = article?.querySelector('video');
-  if (v && v === gsActiveReelVideo && v.paused) v.play().catch(() => {});
-  showToast(gsReelUserMuted ? 'Muted 🔇' : 'Unmuted 🔊');
+  const v = article ? article.querySelector('video') : null;
+  if (v) {
+    v.muted = gsReelUserMuted;
+    if (v.paused) v.play().catch(() => {});
+  }
+  showToast(gsReelUserMuted ? 'Muted 🔇 (Tap again to unmute)' : 'Unmuted 🔊 (Tap again to mute)');
 }
+
 function attachReelRecovery(v) {
   if (!v || v.dataset.gsRecAttached) return;
   v.dataset.gsRecAttached = '1';
-  v.addEventListener('error', () => {
-    v.closest('.reel')?.classList.add('reel-error');
-    console.warn('Reel video error:', v.error?.code, v.currentSrc || v.src);
+  const recover = () => {
+    if (!document.getElementById('reel')?.classList.contains('active')) return;
+    const article = v.closest('.reel');
+    const diag = article?.querySelector('.reel-diag');
+    if (v.error) {
+      if (diag) {
+        diag.style.display = 'block';
+        diag.style.display = 'none';
+      }
+      return;
+    }
+    try {
+      if (v.readyState >= 2 && v.paused) {
+        v.muted = gsReelUserMuted;
+        v.play().catch(() => {});
+      }
+    } catch {}
+  };
+  v.addEventListener('error', recover);
+  v.addEventListener('stalled', () => setTimeout(recover, 600));
+  v.addEventListener('waiting', () => setTimeout(recover, 900));
+  v.addEventListener('ended', () => {
+    try {
+      v.muted = gsReelUserMuted;
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    } catch {}
   });
-  v.addEventListener('loadeddata', () => v.closest('.reel')?.classList.remove('reel-error'));
-  v.addEventListener('waiting', () => v.closest('.reel')?.classList.add('reel-buffering'));
-  v.addEventListener('playing', () => v.closest('.reel')?.classList.remove('reel-buffering'));
-}
-function gsGetMostVisibleReel(articles, container) {
-  let best = null, bestRatio = 0;
-  const bounds = container?.getBoundingClientRect();
-  articles.forEach(article => {
-    const r = article.getBoundingClientRect();
-    const visible = bounds
-      ? Math.max(0, Math.min(r.bottom, bounds.bottom) - Math.max(r.top, bounds.top))
-      : Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
-    const ratio = visible / Math.max(1, Math.min(r.height, bounds?.height || innerHeight));
-    if (ratio > bestRatio) { bestRatio = ratio; best = article; }
-  });
-  return bestRatio >= 0.5 ? best : null;
-}
-function gsPrepareReelVideo(v, priority) {
-  if (!v) return;
-  const src = v.dataset.src || '';
-  if (!src) return;
-
-  if (priority === 'none') {
-    v.pause();
-    v.preload = 'none';
-    return;
-  }
-
-  // Attach the URL only when the reel is current or immediately next.
-  // Never call load() repeatedly: doing so can restart an in-progress download.
-  if (!v.dataset.gsSourceAttached) {
-    v.preload = priority === 'active' ? 'auto' : 'metadata';
-    v.setAttribute('src', src);
-    v.dataset.gsSourceAttached = '1';
-    v.load();
-  } else {
-    v.preload = priority === 'active' ? 'auto' : 'metadata';
-  }
 }
 
 function syncReelsPlayback() {
-  const pageActive = document.getElementById('reel')?.classList.contains('active');
+  const reelPageActive = document.getElementById('reel')?.classList.contains('active');
   const container = document.getElementById('reels');
   const articles = Array.from(document.querySelectorAll('#reels .reel'));
-  if (!pageActive || document.hidden) {
-    gsActiveReelVideo = null;
+  if (!reelPageActive) {
     stopAllReelsPlayback();
     return;
   }
+  const cRect = container ? container.getBoundingClientRect() : null;
+  let activeIdx = 0;
+  let bestOverlap = -1;
+  articles.forEach((art, i) => {
+    const r = art.getBoundingClientRect();
+    const overlap = cRect
+      ? Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top))
+      : 1;
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      activeIdx = i;
+    }
+  });
 
-  const activeArticle = gsGetMostVisibleReel(articles, container);
-  const activeVideo = activeArticle?.querySelector('video') || null;
-  gsActiveReelVideo = activeVideo;
-  const requestId = ++gsReelPlayRequest;
-  const activeIndex = articles.indexOf(activeArticle);
-
-  articles.forEach((article, index) => {
-    const v = article.querySelector('video');
+  articles.forEach((art, i) => {
+    const v = art.querySelector('video');
     if (!v) return;
     attachReelRecovery(v);
 
-    if (v === activeVideo) {
-      gsPrepareReelVideo(v, 'active');
+    const dataSrc = v.dataset.src || v.getAttribute('src') || '';
+    if (dataSrc && v.getAttribute('src') !== dataSrc) {
+      v.setAttribute('src', dataSrc);
+    }
+
+    if (i === activeIdx) {
+      if (v.readyState === 0 && dataSrc) {
+        try { v.load(); } catch {}
+      }
+      v.volume = 1;
       v.muted = gsReelUserMuted;
-      v.volume = gsReelUserMuted ? 0 : 1;
-
-      const play = () => {
-        if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v ||
-            !document.getElementById('reel')?.classList.contains('active')) return;
-        v.play().catch(() => {
-          if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v) return;
-          // Muted autoplay fallback required by many mobile browsers.
-          v.muted = true;
-          v.volume = 0;
-          v.play().catch(err => console.warn('Reel playback blocked:', err));
-        });
+      const tryPlay = () => {
+        const p = v.play();
+        if (p && p.catch) {
+          p.catch(() => {
+            if (v.paused && !gsReelUserMuted) {
+              v.muted = true;
+              v.play().catch(() => {});
+            }
+          });
+        }
       };
-
-      if (v.readyState >= 2) {
-        play();
-      } else if (!v.dataset.gsCanPlayBound) {
+      tryPlay();
+      if (!v.dataset.gsCanPlayBound) {
         v.dataset.gsCanPlayBound = '1';
         v.addEventListener('canplay', () => {
-          if (gsActiveReelVideo !== v) return;
-          v.muted = gsReelUserMuted;
-          v.volume = gsReelUserMuted ? 0 : 1;
-          v.play().catch(() => {
-            v.muted = true;
-            v.volume = 0;
-            v.play().catch(() => {});
-          });
-        });
+          if (document.getElementById('reel')?.classList.contains('active') && v.paused) {
+            tryPlay();
+          }
+        }, { once: true });
       }
-    } else if (index === activeIndex + 1) {
-      v.pause();
-      gsPrepareReelVideo(v, 'next');
     } else {
-      v.pause();
-      v.preload = 'none';
+      try {
+        v.muted = true;
+        v.volume = 0;
+        v.pause();
+      } catch {}
     }
   });
 }
@@ -5508,16 +5474,15 @@ async function deleteCloudItem(itemId) {
 
 let gsReelScrollTimer = null;
 document.getElementById('reels')?.addEventListener('scroll', () => {
+  document.querySelectorAll('#reels video').forEach(v => {
+    try { v.muted = true; v.volume = 0; } catch {}
+  });
   if (gsReelScrollTimer) clearTimeout(gsReelScrollTimer);
   gsReelScrollTimer = setTimeout(syncReelsPlayback, 90);
 }, { passive: true });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    gsActiveReelVideo = null;
-    stopAllReelsPlayback();
-  } else {
-    setTimeout(syncReelsPlayback, 180);
-  }
+  if (document.hidden) stopAllReelsPlayback();
+  else setTimeout(syncReelsPlayback, 120);
 });
 
 
@@ -5644,6 +5609,170 @@ async function gsTranscodeReelToH264Mp4(blob, fileName, onProgress) {
     return { blob, fileName: isAlreadyMp4 ? targetName : (fileName || 'reel.webm'), transcoded: false };
   }
 }
+
+
+// Mobile / Browser System Push Alert (Notification & Incoming Message)
+let gsSeenMsgIds = new Set();
+let gsSeenNotifIds = new Set();
+let gsSystemAlertsInitialized = false;
+
+function gsSyncPushAlertBtn() {
+  const btn = document.getElementById('enablePushAlertBtn');
+  const desc = document.getElementById('pushAlertStatusDesc');
+  if (!btn || !desc) return;
+  if (!('Notification' in window)) {
+    btn.textContent = 'Unsupported';
+    desc.textContent = 'Web Notification unsupported; Android WebView/APK bridge active';
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    btn.textContent = 'Enabled';
+    desc.textContent = 'System alerts active for new messages & notifications';
+  } else if (Notification.permission === 'denied') {
+    btn.textContent = 'Blocked';
+    desc.textContent = 'Browser/App settings se Notification allow karein';
+  } else {
+    btn.textContent = 'Enable';
+    desc.textContent = 'Tap to allow mobile/browser system alerts';
+  }
+}
+
+async function gsRequestSystemAlertPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch {}
+  }
+  if (window.AndroidBridge && typeof window.AndroidBridge.requestNotificationPermission === 'function') {
+    try { window.AndroidBridge.requestNotificationPermission(); } catch {}
+  }
+  gsSyncPushAlertBtn();
+  gsTriggerSystemAlert('GupShup Social', 'System push alerts enabled!', 'gs_alert_test');
+}
+
+function gsTriggerSystemAlert(title, body, tag = 'gupshup_alert') {
+  const safeTitle = String(title || 'GupShup Social');
+  const safeBody = String(body || 'New update');
+
+  // Native Android WebView / APK bridge (if wrapped in Android Studio)
+  if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+    try {
+      window.AndroidBridge.showNotification(safeTitle, safeBody, tag);
+      return;
+    } catch {}
+  }
+
+  // Service Worker / Web Notification API
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(reg => {
+          if (reg && typeof reg.showNotification === 'function') {
+            reg.showNotification(safeTitle, {
+              body: safeBody,
+              tag,
+              renotify: true,
+              vibrate: [180, 80, 180]
+            });
+          } else {
+            new Notification(safeTitle, { body: safeBody, tag });
+          }
+        }).catch(() => {
+          try { new Notification(safeTitle, { body: safeBody, tag }); } catch {}
+        });
+      } else {
+        new Notification(safeTitle, { body: safeBody, tag });
+      }
+    } catch {}
+  }
+}
+
+async function gsPollSystemAlertsFromFirebase() {
+  const dbUrl = gsGetDbBaseUrl();
+  const meKey = gsCanonId(currentUser.userId);
+  if (!dbUrl || !meKey) return;
+
+  try {
+    const res = await fetch(`${dbUrl}/gupshup_social/messages.json`, { cache: 'no-store' });
+    if (res.ok) {
+      const threadsObj = await res.json();
+      const incoming = [];
+      if (threadsObj && typeof threadsObj === 'object') {
+        Object.entries(threadsObj).forEach(([threadId, msgsObj]) => {
+          if (!msgsObj || typeof msgsObj !== 'object') return;
+          const parts = String(threadId || '').split('__');
+          if (parts.length !== 2) return;
+          const a = gsCanonId(parts[0]);
+          const b = gsCanonId(parts[1]);
+          let peerKey = '';
+          if (a === meKey && b !== meKey) peerKey = b;
+          else if (b === meKey && a !== meKey) peerKey = a;
+          if (!peerKey) return;
+
+          Object.entries(msgsObj).forEach(([k, m]) => {
+            if (!m || typeof m !== 'object') return;
+            const msgId = String(m.id || `${threadId}_${k}`);
+            if (gsCanonId(m.senderId) === peerKey) {
+              incoming.push({ msgId, peerKey, text: String(m.text || 'New message'), createdAt: Number(m.createdAt || 0) });
+            }
+          });
+        });
+      }
+      incoming.sort((x, y) => x.createdAt - y.createdAt);
+
+      if (!gsSystemAlertsInitialized) {
+        incoming.forEach(item => gsSeenMsgIds.add(item.msgId));
+      } else {
+        incoming.forEach(item => {
+          if (!gsSeenMsgIds.has(item.msgId)) {
+            gsSeenMsgIds.add(item.msgId);
+            const activeOpen = document.getElementById('chatView')?.classList.contains('show') &&
+              gsCanonId(activeChatPeerId) === item.peerKey;
+            if (document.hidden || !activeOpen) {
+              gsTriggerSystemAlert(`@${item.peerKey}`, item.text, `msg_${item.peerKey}`);
+            }
+          }
+        });
+      }
+    }
+  } catch {}
+
+  try {
+    const nRes = await fetch(`${dbUrl}/gupshup_social/notifications/${encodeURIComponent(meKey)}.json`, { cache: 'no-store' });
+    if (nRes.ok) {
+      const nObj = await nRes.json();
+      if (nObj && typeof nObj === 'object') {
+        Object.entries(nObj).forEach(([k, n]) => {
+          if (!n || typeof n !== 'object') return;
+          const nid = String(n.id || k);
+          if (!gsSystemAlertsInitialized) {
+            gsSeenNotifIds.add(nid);
+          } else if (!gsSeenNotifIds.has(nid)) {
+            gsSeenNotifIds.add(nid);
+            if (document.hidden || !document.getElementById('notifications')?.classList.contains('active')) {
+              gsTriggerSystemAlert('GupShup Notification', String(n.text || n.title || 'New activity'), `notif_${nid}`);
+            }
+          }
+        });
+      }
+    }
+  } catch {}
+
+  gsSystemAlertsInitialized = true;
+}
+
+// Hook into existing live sync & init
+const origStartCloudLiveSync = window.startCloudLiveSync;
+if (typeof origStartCloudLiveSync === 'function') {
+  window.startCloudLiveSync = function() {
+    origStartCloudLiveSync();
+    gsSyncPushAlertBtn();
+    gsPollSystemAlertsFromFirebase();
+    setInterval(gsPollSystemAlertsFromFirebase, 5000);
+  };
+}
+setTimeout(() => {
+  gsSyncPushAlertBtn();
+  gsPollSystemAlertsFromFirebase();
+}, 1200);
 
 </script>
 

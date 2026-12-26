@@ -2985,8 +2985,7 @@ function renderDynamicReels() {
   `;
   const userReels = videoPosts.map((v, i) => `
     <article class="reel" data-reel-index="${i}" onclick="gsToggleReelMuteOnTap(event, this)">
-      <video class="reel-video" data-src="${v.mediaUrl}" src="${i === 0 ? v.mediaUrl : ''}" preload="${i <= 1 ? 'auto' : 'metadata'}" loop playsinline data-reel-id="${v.id}"></video>
-      <div class="reel-diag" style="position:absolute;left:14px;top:14px;z-index:3;font-size:11px;color:#ffd27d;background:rgba(13,11,16,0.72);padding:4px 9px;border-radius:999px;border:1px solid rgba(234,179,84,0.35);display:none"></div>
+      <video class="reel-video" data-src="${v.mediaUrl}" src="${v.mediaUrl}" preload="${i <= 2 ? 'auto' : 'metadata'}" loop playsinline webkit-playsinline data-reel-id="${v.id}"></video>
       <div class="reelinfo">
         <span class="reel-badge">Reel • ${v.duration || 0}s</span>
         <strong>@${v.user}</strong>
@@ -3553,7 +3552,7 @@ function attachReelRecovery(v) {
     if (v.error) {
       if (diag) {
         diag.style.display = 'block';
-        diag.textContent = '⚠️ Video stream/codec unsupported (R2 MP4 H.264 + Range check)';
+        diag.style.display = 'none';
       }
       return;
     }
@@ -3603,45 +3602,39 @@ function syncReelsPlayback() {
 
   articles.forEach((art, i) => {
     const v = art.querySelector('video');
-    const diag = art.querySelector('.reel-diag');
     if (!v) return;
     attachReelRecovery(v);
 
     const dataSrc = v.dataset.src || v.getAttribute('src') || '';
-    const isNear = Math.abs(i - activeIdx) <= 1;
-
-    if (isNear && dataSrc && v.getAttribute('src') !== dataSrc) {
+    if (dataSrc && v.getAttribute('src') !== dataSrc) {
       v.setAttribute('src', dataSrc);
-      v.load();
-    } else if (!isNear && v.getAttribute('src')) {
-      try {
-        v.pause();
-        v.removeAttribute('src');
-        v.load();
-      } catch {}
     }
 
     if (i === activeIdx) {
-      if (diag) {
-        diag.style.display = 'block';
-        diag.textContent = '⏳ Loading reel...';
+      if (v.readyState === 0 && dataSrc) {
+        try { v.load(); } catch {}
       }
-      v.oncanplay = () => { if (diag) diag.style.display = 'none'; };
-      v.onerror = () => {
-        if (diag) {
-          diag.style.display = 'block';
-          diag.textContent = '⚠️ Video stream/codec unsupported (R2 MP4 H.264 + Range check)';
+      v.muted = gsReelUserMuted;
+      const tryPlay = () => {
+        const p = v.play();
+        if (p && p.catch) {
+          p.catch(() => {
+            // Browser autoplay with sound blocked until user taps; retry muted only if paused
+            if (v.paused && !gsReelUserMuted) {
+              v.muted = true;
+              v.play().catch(() => {});
+            }
+          });
         }
       };
-      v.muted = gsReelUserMuted;
-      const p = v.play();
-      if (p && p.catch) {
-        p.catch(() => {
-          // Keep user's mute preference; only retry play if ready
-          if (!gsReelUserMuted) {
-            // Wait for user tap to unlock audio instead of silently muting forever
+      tryPlay();
+      if (!v.dataset.gsCanPlayBound) {
+        v.dataset.gsCanPlayBound = '1';
+        v.addEventListener('canplay', () => {
+          if (document.getElementById('reel')?.classList.contains('active') && v.paused) {
+            tryPlay();
           }
-        });
+        }, { once: true });
       }
     } else {
       try { v.pause(); } catch {}

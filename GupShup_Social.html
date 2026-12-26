@@ -395,7 +395,9 @@ button:focus, button:active { outline: none; }
   height: calc(100dvh - 140px);
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -416,6 +418,8 @@ button:focus, button:active { outline: none; }
   padding: 18px;
   background: var(--surface-grad);
   overflow: hidden;
+  isolation: isolate;
+  background: #090909;
 }
 .reel .reelcenter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 75px; user-select: none; }
 .reelinfo { position: relative; z-index: 1; max-width: 78%; text-shadow: 0 2px 8px #000; }
@@ -1260,8 +1264,25 @@ body.theme-tiranga .switch input:checked + .slider {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #000;
   z-index: 0;
+  display: block;
+}
+
+.reel-buffering::after {
+  content: 'Loading video…';
+  position: absolute; z-index: 3; left: 50%; top: 50%;
+  transform: translate(-50%, -50%); padding: 7px 12px;
+  border-radius: 20px; background: rgba(0,0,0,.58);
+  color: #fff; font-size: 12px; pointer-events: none;
+}
+.reel-error::after {
+  content: 'Video load nahi hua — network/URL check karein';
+  position: absolute; z-index: 3; left: 12%; right: 12%; top: 50%;
+  transform: translateY(-50%); text-align: center; padding: 10px;
+  border-radius: 10px; background: rgba(0,0,0,.72);
+  color: #fff; font-size: 12px; pointer-events: none;
 }
 .reel-badge {
   display: inline-block;
@@ -2974,63 +2995,66 @@ function toggleCameraRecording() {
   }, 60000);
 }
 
-function renderDynamicReels() {
+function gsEscapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+let gsRenderedReelsSignature = '';
+
+function renderDynamicReels(force = false) {
   const reelsContainer = document.getElementById('reels');
   if (!reelsContainer) return;
   const videoPosts = posts.filter(p => p.mediaType === 'video' && p.mediaUrl);
+  const signature = JSON.stringify(videoPosts.map(v => [v.id, v.mediaUrl, v.caption, v.user, v.duration, Boolean(v.liked)]));
+  if (!force && signature === gsRenderedReelsSignature &&
+      reelsContainer.querySelectorAll('.reel').length === videoPosts.length + 1) return;
+  gsRenderedReelsSignature = signature;
+
   const baseReel = `
     <article class="reel">
       <div class="reelcenter" ondblclick="this.parentElement.querySelector('.like-btn').classList.add('liked')">🎬</div>
-      <div class="reelinfo">
-        <strong id="reelUser">@${currentUser.handle}</strong>
-        Welcome to GupShup Social ✨
-        <div class="sub">#gupshupsocial #reels</div>
-      </div>
+      <div class="reelinfo"><strong id="reelUser">@${gsEscapeHtml(currentUser.handle)}</strong>
+        Welcome to GupShup Social ✨<div class="sub">#gupshupsocial #reels</div></div>
       <div class="reeltools">
         <button class="like-btn" onclick="this.classList.toggle('liked')" aria-label="Like">
-          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          <small>Like</small>
-        </button>
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><small>Like</small></button>
         <button onclick="openComments('reel_1')" aria-label="Comment">
-          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <small>Comment</small>
-        </button>
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><small>Comment</small></button>
         <button onclick="openShare('Welcome to GupShup Social ✨')" aria-label="Share">
-          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          <small>Share</small>
-        </button>
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><small>Share</small></button>
       </div>
-    </article>
-  `;
-  const userReels = videoPosts.map((v, i) => `
-    <article class="reel" data-reel-index="${i}" onclick="gsToggleReelMuteOnTap(event, this)">
-      <video class="reel-video" data-src="${v.mediaUrl}" src="${v.mediaUrl}" preload="${i <= 2 ? 'auto' : 'metadata'}" loop playsinline webkit-playsinline data-reel-id="${v.id}"></video>
-      <div class="reelinfo">
-        <span class="reel-badge">Reel • ${v.duration || 0}s</span>
-        <strong>@${v.user}</strong>
-        ${v.caption}
-      </div>
-      <div class="reeltools">
-        <button class="like-btn ${v.liked ? 'liked' : ''}" onclick="this.classList.toggle('liked')" aria-label="Like">
-          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          <small>Like</small>
-        </button>
-        <button onclick="openComments('${v.id}')" aria-label="Comment">
-          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <small>Comment</small>
-        </button>
-        <button onclick="openShare('${v.caption.replace(/'/g, "")}')" aria-label="Share">
-          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          <small>Share</small>
-        </button>
-      </div>
-    </article>
-  `).join('');
+    </article>`;
+  const userReels = videoPosts.map((v, i) => {
+    const url = gsEscapeHtml(v.mediaUrl), caption = gsEscapeHtml(v.caption);
+    const user = gsEscapeHtml(v.user), id = gsEscapeHtml(v.id);
+    const shareCaption = String(v.caption || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `
+      <article class="reel" data-reel-index="${i}" onclick="gsToggleReelMuteOnTap(event, this)">
+        <video class="reel-video" data-src="${url}" src="${url}" preload="${i === 0 ? 'auto' : 'metadata'}"
+          loop muted playsinline webkit-playsinline disablepictureinpicture data-reel-id="${id}"></video>
+        <div class="reelinfo"><span class="reel-badge">Reel • ${gsEscapeHtml(v.duration || 0)}s</span>
+          <strong>@${user}</strong>${caption}</div>
+        <div class="reeltools">
+          <button class="like-btn ${v.liked ? 'liked' : ''}" onclick="event.stopPropagation();this.classList.toggle('liked')" aria-label="Like">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><small>Like</small></button>
+          <button onclick="event.stopPropagation();openComments('${id}')" aria-label="Comment">
+            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><small>Comment</small></button>
+          <button onclick="event.stopPropagation();openShare('${shareCaption}')" aria-label="Share">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><small>Share</small></button>
+        </div>
+      </article>`;
+  }).join('');
+  const oldTop = reelsContainer.scrollTop;
   reelsContainer.innerHTML = userReels + baseReel;
-  setTimeout(syncReelsPlayback, 100);
+  reelsContainer.scrollTop = oldTop;
+  setTimeout(syncReelsPlayback, 80);
 }
 
+let gsHydrateInFlight = false;
 async function hydrateSavedMedia() {
+  if (gsHydrateInFlight) return;
+  gsHydrateInFlight = true;
   try {
     const items = await loadAllMediaFromCloudDB();
     items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -3054,7 +3078,11 @@ async function hydrateSavedMedia() {
     });
     renderFeed();
     renderDynamicReels();
-  } catch {}
+  } catch (err) {
+    console.warn('Cloud media refresh failed:', err);
+  } finally {
+    gsHydrateInFlight = false;
+  }
 }
 
 function startCloudLiveSync() {
@@ -3537,134 +3565,111 @@ function updateHeaderTitle(pageId) {
 
 function stopAllReelsPlayback() {
   document.querySelectorAll('#reels video').forEach(v => {
-    try {
-      v.muted = true;
-      v.volume = 0;
-      v.pause();
-      v.currentTime = 0;
-    } catch {}
+    try { v.pause(); } catch {}
   });
 }
-
-let gsReelUserMuted = false;
+let gsReelUserMuted = true;
+let gsActiveReelVideo = null;
+let gsReelPlayRequest = 0;
 
 function gsApplyMuteStateToAllReels() {
-  document.querySelectorAll('#reels video').forEach(vid => {
-    try { vid.muted = gsReelUserMuted; } catch {}
+  document.querySelectorAll('#reels video').forEach(v => {
+    const active = v === gsActiveReelVideo;
+    v.muted = !active || gsReelUserMuted;
+    v.volume = (!active || gsReelUserMuted) ? 0 : 1;
   });
 }
-
 function gsToggleReelMuteOnTap(event, article) {
-  if (event && event.target && event.target.closest('.reeltools, .reelinfo, button')) return;
+  if (event?.target?.closest('.reeltools, .reelinfo, button')) return;
   gsReelUserMuted = !gsReelUserMuted;
   gsApplyMuteStateToAllReels();
-  const v = article ? article.querySelector('video') : null;
-  if (v) {
-    v.muted = gsReelUserMuted;
-    if (v.paused) v.play().catch(() => {});
-  }
-  showToast(gsReelUserMuted ? 'Muted 🔇 (Tap again to unmute)' : 'Unmuted 🔊 (Tap again to mute)');
+  const v = article?.querySelector('video');
+  if (v && v === gsActiveReelVideo && v.paused) v.play().catch(() => {});
+  showToast(gsReelUserMuted ? 'Muted 🔇' : 'Unmuted 🔊');
 }
-
 function attachReelRecovery(v) {
   if (!v || v.dataset.gsRecAttached) return;
   v.dataset.gsRecAttached = '1';
-  const recover = () => {
-    if (!document.getElementById('reel')?.classList.contains('active')) return;
-    const article = v.closest('.reel');
-    const diag = article?.querySelector('.reel-diag');
-    if (v.error) {
-      if (diag) {
-        diag.style.display = 'block';
-        diag.style.display = 'none';
-      }
-      return;
-    }
-    try {
-      if (v.readyState >= 2 && v.paused) {
-        v.muted = gsReelUserMuted;
-        v.play().catch(() => {});
-      }
-    } catch {}
-  };
-  v.addEventListener('error', recover);
-  v.addEventListener('stalled', () => setTimeout(recover, 600));
-  v.addEventListener('waiting', () => setTimeout(recover, 900));
-  v.addEventListener('ended', () => {
-    try {
-      v.muted = gsReelUserMuted;
-      v.currentTime = 0;
-      v.play().catch(() => {});
-    } catch {}
+  v.addEventListener('error', () => {
+    v.closest('.reel')?.classList.add('reel-error');
+    console.warn('Reel video error:', v.error?.code, v.currentSrc || v.src);
   });
+  v.addEventListener('loadeddata', () => v.closest('.reel')?.classList.remove('reel-error'));
+  v.addEventListener('waiting', () => v.closest('.reel')?.classList.add('reel-buffering'));
+  v.addEventListener('playing', () => v.closest('.reel')?.classList.remove('reel-buffering'));
 }
-
+function gsGetMostVisibleReel(articles, container) {
+  let best = null, bestRatio = 0;
+  const bounds = container?.getBoundingClientRect();
+  articles.forEach(article => {
+    const r = article.getBoundingClientRect();
+    const visible = bounds
+      ? Math.max(0, Math.min(r.bottom, bounds.bottom) - Math.max(r.top, bounds.top))
+      : Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    const ratio = visible / Math.max(1, Math.min(r.height, bounds?.height || innerHeight));
+    if (ratio > bestRatio) { bestRatio = ratio; best = article; }
+  });
+  return bestRatio >= 0.5 ? best : null;
+}
 function syncReelsPlayback() {
-  const reelPageActive = document.getElementById('reel')?.classList.contains('active');
+  const pageActive = document.getElementById('reel')?.classList.contains('active');
   const container = document.getElementById('reels');
   const articles = Array.from(document.querySelectorAll('#reels .reel'));
-  if (!reelPageActive) {
+  if (!pageActive || document.hidden) {
+    gsActiveReelVideo = null;
     stopAllReelsPlayback();
     return;
   }
-  const cRect = container ? container.getBoundingClientRect() : null;
-  let activeIdx = 0;
-  let bestOverlap = -1;
-  articles.forEach((art, i) => {
-    const r = art.getBoundingClientRect();
-    const overlap = cRect
-      ? Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top))
-      : 1;
-    if (overlap > bestOverlap) {
-      bestOverlap = overlap;
-      activeIdx = i;
-    }
-  });
+  const activeArticle = gsGetMostVisibleReel(articles, container);
+  const activeVideo = activeArticle?.querySelector('video') || null;
+  gsActiveReelVideo = activeVideo;
+  const requestId = ++gsReelPlayRequest;
 
-  articles.forEach((art, i) => {
-    const v = art.querySelector('video');
+  articles.forEach(article => {
+    const v = article.querySelector('video');
     if (!v) return;
     attachReelRecovery(v);
-
-    const dataSrc = v.dataset.src || v.getAttribute('src') || '';
-    if (dataSrc && v.getAttribute('src') !== dataSrc) {
-      v.setAttribute('src', dataSrc);
+    if (v !== activeVideo) {
+      v.pause();
+      v.preload = 'metadata';
+      return;
     }
+    v.preload = 'auto';
+    const src = v.dataset.src || v.getAttribute('src') || '';
+    if (src && !v.getAttribute('src')) {
+      v.setAttribute('src', src);
+      v.load();
+    } else if (v.readyState === 0 && src) v.load();
 
-    if (i === activeIdx) {
-      if (v.readyState === 0 && dataSrc) {
-        try { v.load(); } catch {}
-      }
-      v.volume = 1;
-      v.muted = gsReelUserMuted;
-      const tryPlay = () => {
-        const p = v.play();
-        if (p && p.catch) {
-          p.catch(() => {
-            if (v.paused && !gsReelUserMuted) {
-              v.muted = true;
-              v.play().catch(() => {});
-            }
-          });
-        }
-      };
-      tryPlay();
+    v.muted = gsReelUserMuted;
+    v.volume = gsReelUserMuted ? 0 : 1;
+    const play = () => {
+      if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v ||
+          !document.getElementById('reel')?.classList.contains('active')) return;
+      v.play().catch(() => {
+        if (requestId !== gsReelPlayRequest || gsActiveReelVideo !== v) return;
+        // Muted autoplay fallback for mobile browser restrictions.
+        v.muted = true; v.volume = 0;
+        v.play().catch(err => console.warn('Reel playback blocked:', err));
+      });
+    };
+    if (v.readyState >= 2) play();
+    else {
       if (!v.dataset.gsCanPlayBound) {
         v.dataset.gsCanPlayBound = '1';
         v.addEventListener('canplay', () => {
-          if (document.getElementById('reel')?.classList.contains('active') && v.paused) {
-            tryPlay();
-          }
-        }, { once: true });
+          if (gsActiveReelVideo !== v) return;
+          v.muted = gsReelUserMuted;
+          v.volume = gsReelUserMuted ? 0 : 1;
+          v.play().catch(() => { v.muted = true; v.volume = 0; v.play().catch(() => {}); });
+        });
       }
-    } else {
-      try {
-        v.muted = true;
-        v.volume = 0;
-        v.pause();
-      } catch {}
+      v.muted = true;
+      v.play().catch(() => {});
     }
   });
+  const next = articles[articles.indexOf(activeArticle) + 1]?.querySelector('video');
+  if (next) next.preload = 'auto';
 }
 
 function openPage(id, btn) {
@@ -5467,9 +5472,6 @@ async function deleteCloudItem(itemId) {
 
 let gsReelScrollTimer = null;
 document.getElementById('reels')?.addEventListener('scroll', () => {
-  document.querySelectorAll('#reels video').forEach(v => {
-    try { v.muted = true; v.volume = 0; } catch {}
-  });
   if (gsReelScrollTimer) clearTimeout(gsReelScrollTimer);
   gsReelScrollTimer = setTimeout(syncReelsPlayback, 90);
 }, { passive: true });

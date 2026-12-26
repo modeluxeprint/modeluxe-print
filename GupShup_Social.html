@@ -2945,6 +2945,7 @@ function startCloudLiveSync() {
   if (cloudSyncTimer) clearInterval(cloudSyncTimer);
   cloudSyncTimer = setInterval(async () => {
     await gsSyncFollowsFromFirebase();
+    await gsRefreshMessageThreadsList();
     syncProfileUI();
     hydrateSavedMedia();
     syncCloudAccountsAndPresence();
@@ -3328,6 +3329,9 @@ function openPage(id, btn) {
   } else {
     stopAllReelsPlayback();
   }
+  if (id === 'chat') {
+    gsRefreshMessageThreadsList();
+  }
 }
 
 function openSettings() { openPage('settings'); }
@@ -3408,9 +3412,97 @@ async function createPost() {
   }
 }
 
+let gsMessageThreadsMeta = {}; // peerCanonId -> { lastText, lastAt, unreadFromPeer }
+
+async function gsRefreshMessageThreadsList() {
+  const dbUrl = gsGetDbBaseUrl();
+  const meKey = gsCanonId(currentUser.userId);
+  if (!dbUrl || !meKey) return;
+  try {
+    const res = await fetch(`${dbUrl}/gupshup_social/messages.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const threadsObj = await res.json();
+    if (!threadsObj || typeof threadsObj !== 'object') {
+      gsMessageThreadsMeta = {};
+      renderChats();
+      return;
+    }
+    const nextMeta = {};
+    Object.entries(threadsObj).forEach(([threadId, msgsObj]) => {
+      if (!msgsObj || typeof msgsObj !== 'object') return;
+      const parts = String(threadId || '').split('__');
+      if (parts.length !== 2) return;
+      const a = gsCanonId(parts[0]);
+      const b = gsCanonId(parts[1]);
+      let peerKey = '';
+      if (a === meKey && b !== meKey) peerKey = b;
+      else if (b === meKey && a !== meKey) peerKey = a;
+      if (!peerKey) return;
+
+      const msgs = Object.values(msgsObj).filter(m => m && typeof m === 'object');
+      if (!msgs.length) return;
+      msgs.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
+      const last = msgs[msgs.length - 1];
+      const activeOpen = document.getElementById('chatView')?.classList.contains('show') && gsCanonId(activeChatPeerId) === peerKey;
+      const unread = (!activeOpen && gsCanonId(last.senderId) === peerKey) ? 1 : 0;
+
+      nextMeta[peerKey] = {
+        lastText: String(last.text || ''),
+        lastAt: Number(last.createdAt || 0),
+        unreadFromPeer: unread
+      };
+    });
+    gsMessageThreadsMeta = nextMeta;
+    renderChats();
+  } catch {}
+}
+
+function gsFormatMsgTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  if (sameDay) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleDateString([], { day: '2-digit', month: 'short' });
+}
+
 function renderChats(list = realUsers) {
   const el = document.getElementById('chatlist');
-  if (!list.length) {
+  if (!el) return;
+
+  const baseList = Array.isArray(list) ? list : [];
+  const byId = new Map();
+  baseList.forEach(u => {
+    const k = gsCanonId(u.userId);
+    if (k) byId.set(k, { ...u, userId: u.userId || k });
+  });
+
+  // Ensure any user with whom there is an active message thread is included in Messages list
+  Object.keys(gsMessageThreadsMeta).forEach(peerKey => {
+    if (peerKey === gsCanonId(currentUser.userId)) return;
+    if (!byId.has(peerKey)) {
+      const acc = loadAccounts().find(a => gsCanonId(a.userId) === peerKey);
+      byId.set(peerKey, {
+        userId: (acc && acc.userId) || peerKey,
+        name: (acc && acc.name) || peerKey,
+        handle: (acc && acc.userId) || peerKey,
+        avatar: (acc && acc.avatar) || '',
+        online: Boolean(acc && acc.online),
+        lastActiveAt: (acc && acc.lastActiveAt) || Date.now()
+      });
+    }
+  });
+
+  const merged = Array.from(byId.values()).sort((a, b) => {
+    const ma = gsMessageThreadsMeta[gsCanonId(a.userId)] || { lastAt: 0 };
+    const mb = gsMessageThreadsMeta[gsCanonId(b.userId)] || { lastAt: 0 };
+    if (mb.lastAt !== ma.lastAt) return mb.lastAt - ma.lastAt;
+    return String(a.name || a.userId).localeCompare(String(b.name || b.userId));
+  });
+
+  if (!merged.length) {
     el.innerHTML = `
       <div class="empty-state">
         <div class="empty-icon">💬</div>
@@ -3420,18 +3512,35 @@ function renderChats(list = realUsers) {
     `;
     return;
   }
-  el.innerHTML = list.map((u) => {
+
+  el.innerHTML = merged.map((u) => {
+    const k = gsCanonId(u.userId);
+    const meta = gsMessageThreadsMeta[k] || null;
     const statusStr = formatLastActive(u);
-    const safeId = String(u.userId || '').replace(/'/g, '');
+    const safeId = String(u.userId || k).replace(/'/g, '');
+    const preview = meta && meta.lastText
+      ? meta.lastText.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      : `@${safeId}`;
+    const timeLabel = meta && meta.lastAt ? gsFormatMsgTime(meta.lastAt) : '';
+    const unreadBadge = meta && meta.unreadFromPeer
+      ? `<span style="background:var(--gold-grad);color:var(--accent-ink);font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px">New</span>`
+      : '';
+
     return `
       <div class="chatrow" onclick="openSearchedUser('${safeId}')">
         <div class="avatar-wrap">
-          <div class="avatar">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : u.name[0].toUpperCase()}</div>
+          <div class="avatar">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : (u.name || safeId)[0].toUpperCase()}</div>
           ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
         </div>
         <div style="flex:1;min-width:0">
-          <div class="username">${u.name}</div>
-          <div class="sub" style="color:var(--muted)">@${safeId}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <div class="username" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.name || safeId}</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+              ${unreadBadge}
+              ${timeLabel ? `<span style="font-size:10.5px;color:var(--muted)">${timeLabel}</span>` : ''}
+            </div>
+          </div>
+          <div class="sub" style="color:${meta ? 'var(--platinum)' : 'var(--muted)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${preview}</div>
           ${statusStr ? `<div class="sub ${u.online ? 'status-online' : 'status-lastseen'}">${statusStr}</div>` : ''}
         </div>
       </div>
@@ -3821,6 +3930,7 @@ async function sendMsg() {
     });
     if (!res.ok) throw new Error('DB write failed');
     await loadCloudMessages(activeChatPeerId);
+    await gsRefreshMessageThreadsList();
   } catch {
     showToast('Message cloud me save nahi ho paya — DB rules check karein');
   }

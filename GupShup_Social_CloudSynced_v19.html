@@ -1,0 +1,3189 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0b10">
+<title>GupShup Social</title>
+<style>
+:root {
+  --bg: #0d0b10;
+  --panel: #17131d;
+  --panel2: #211b29;
+  --line: #342b3f;
+  --text: #faf6f2;
+  --muted: #b0a3b5;
+  --gold: #eab354;
+  --gold-bright: #ffd27d;
+  --rose: #e14b7b;
+  --platinum: #f4ece6;
+  --green: #22c55e;
+  --gold-grad: linear-gradient(135deg, #ffe29f 0%, #eab354 50%, #c87d28 100%);
+  --luxury-grad: linear-gradient(135deg, #ffcf70 0%, #e14b7b 55%, #8a3ffc 100%);
+  --platinum-grad: linear-gradient(135deg, #ffffff 0%, #f0e4da 50%, #c7b5a8 100%);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: radial-gradient(circle at 50% 0%, #24172b 0%, var(--bg) 55%);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+}
+button, input, textarea { font: inherit; }
+button {
+  cursor: pointer;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus, button:active { outline: none; }
+
+.app {
+  max-width: 520px;
+  margin: auto;
+  min-height: 100dvh;
+  background: var(--bg);
+  position: relative;
+  padding-bottom: 90px;
+  border-left: 1px solid rgba(234, 179, 84, 0.12);
+  border-right: 1px solid rgba(234, 179, 84, 0.12);
+}
+
+/* Top Header (No bottom line) */
+.top {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: none;
+  position: sticky;
+  top: 0;
+  background: rgba(13, 11, 16, 0.92);
+  backdrop-filter: blur(14px);
+  z-index: 5;
+}
+.brand {
+  font-size: 23px;
+  font-weight: 850;
+  letter-spacing: -0.7px;
+  background: var(--platinum-grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.brand span {
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.top-actions { display: flex; gap: 16px; align-items: center; }
+.iconbtn {
+  background: none;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--platinum);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.iconbtn:active { transform: scale(0.9); }
+.iconbtn.active-notif { color: var(--gold-bright); }
+.iconbtn.active-notif svg { fill: var(--gold); stroke: var(--gold-bright); }
+
+.notif-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  background: var(--rose);
+  border-radius: 50%;
+  border: 1.5px solid var(--bg);
+  box-shadow: 0 0 8px var(--rose);
+  display: none;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* Stories (No bottom line) */
+.stories {
+  display: flex;
+  gap: 14px;
+  padding: 10px 14px 14px;
+  overflow-x: auto;
+  border-bottom: none;
+  scrollbar-width: none;
+}
+.stories::-webkit-scrollbar { display: none; }
+.story {
+  flex: 0 0 66px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--platinum);
+  position: relative;
+  cursor: pointer;
+}
+.ring {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  padding: 2.5px;
+  margin: 0 auto 6px;
+  background: var(--luxury-grad);
+  box-shadow: 0 0 14px rgba(234, 179, 84, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.story-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2b2138, #191421);
+  border: 2.5px solid var(--bg);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--gold-bright);
+}
+
+/* Avatar & Green Active Status Dot */
+.avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--accent-ink);
+  background: var(--gold-grad);
+  border: 1.5px solid rgba(255, 226, 159, 0.5);
+  flex-shrink: 0;
+}
+.active-dot {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  background: var(--green);
+  border-radius: 50%;
+  border: 2.5px solid var(--bg);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+}
+.story .active-dot {
+  bottom: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 55px 24px;
+  color: var(--muted);
+}
+.empty-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--panel2);
+  border: 1px solid rgba(234, 179, 84, 0.25);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  color: var(--gold-bright);
+}
+.empty-state h4 {
+  margin: 0 0 6px;
+  color: var(--platinum);
+  font-size: 16px;
+}
+.empty-state p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.empty-btn {
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 13px;
+  padding: 10px 20px;
+  border-radius: 22px;
+  display: inline-block;
+}
+
+/* Posts */
+.post { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.posthead { display: flex; align-items: center; gap: 10px; padding: 11px 13px; }
+.username { font-weight: 700; font-size: 13px; color: #ffffff; }
+.sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.dots { margin-left: auto; background: none; font-size: 20px; color: var(--gold-bright); }
+.postimg {
+  width: 100%;
+  aspect-ratio: 1/1;
+  background: #0a0b10;
+  border-top: 1px solid rgba(234, 179, 84, 0.14);
+  border-bottom: 1px solid rgba(234, 179, 84, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 68px;
+  overflow: hidden;
+  user-select: none;
+  position: relative;
+}
+
+/* Post Actions */
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 13px;
+}
+.post-actions button {
+  background: none !important;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--platinum);
+  transition: transform 0.15s ease;
+}
+.post-actions button:active { transform: scale(0.88); }
+.post-actions svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: fill 0.2s ease, stroke 0.2s ease, filter 0.2s ease;
+}
+.post-actions button.liked svg {
+  fill: var(--gold);
+  stroke: var(--gold-bright);
+  filter: drop-shadow(0 0 8px rgba(234, 179, 84, 0.8));
+}
+.post-actions button.saved svg {
+  fill: var(--gold);
+  stroke: var(--gold-bright);
+  filter: drop-shadow(0 0 6px rgba(234, 179, 84, 0.5));
+}
+.save { margin-left: auto; }
+
+.likes, .caption { padding: 0 13px 7px; font-size: 13px; }
+.likes b { color: var(--gold-bright); }
+.caption b { margin-right: 5px; color: #ffffff; }
+.view-comments { padding: 0 13px 10px; font-size: 12px; color: var(--muted); cursor: pointer; }
+
+/* Floating Bottom Bar */
+.bottom {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(496px, calc(100% - 24px));
+  height: 58px;
+  background: linear-gradient(180deg, rgba(33, 27, 41, 0.95) 0%, rgba(19, 15, 25, 0.98) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(234, 179, 84, 0.28);
+  border-radius: 32px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 226, 159, 0.16);
+  z-index: 10;
+}
+
+.nav {
+  background: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--platinum);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  position: relative;
+  padding: 0;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.nav:active { transform: scale(0.9); }
+.nav svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav.active { color: var(--gold-bright); }
+.nav.active svg.icon-home {
+  fill: var(--gold);
+  stroke: #fff7e6;
+  filter: drop-shadow(0 0 8px rgba(234, 179, 84, 0.55));
+}
+.nav.active svg.icon-reels,
+.nav.active svg.icon-chat,
+.nav.active svg.icon-search {
+  stroke-width: 2.5;
+  stroke: var(--gold-bright);
+  filter: drop-shadow(0 0 6px rgba(234, 179, 84, 0.45));
+}
+
+.nav-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 226, 159, 0.45);
+}
+.nav.active .nav-avatar {
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 10px rgba(234, 179, 84, 0.75);
+}
+
+/* Section Title */
+.section-title {
+  padding: 17px 16px 10px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Reels */
+.reels { height: calc(100dvh - 140px); overflow-y: auto; scroll-snap-type: y mandatory; }
+.reel {
+  height: calc(100dvh - 140px);
+  min-height: 480px;
+  scroll-snap-align: start;
+  position: relative;
+  display: flex;
+  align-items: end;
+  padding: 18px;
+  background: var(--surface-grad);
+}
+.reel .reelcenter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 75px; user-select: none; }
+.reelinfo { position: relative; z-index: 1; max-width: 78%; text-shadow: 0 2px 8px #000; }
+.reelinfo strong { display: block; margin-bottom: 8px; color: var(--gold-bright); }
+.reeltools { position: absolute; right: 15px; bottom: 35px; display: grid; gap: 22px; text-align: center; z-index: 2; }
+.reeltools button {
+  background: none !important;
+  border: 0;
+  border-radius: 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--platinum);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  transition: transform 0.15s ease;
+}
+.reeltools button:active { transform: scale(0.88); }
+.reeltools button svg {
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
+  transition: fill 0.2s ease, stroke 0.2s ease, filter 0.2s ease;
+}
+.reeltools button.liked svg {
+  fill: var(--gold);
+  stroke: var(--gold-bright);
+  filter: drop-shadow(0 0 10px rgba(234, 179, 84, 0.85));
+}
+.reeltools button.liked small { color: var(--gold-bright); }
+.reeltools small { display: block; font-size: 11px; font-weight: 600; }
+
+/* Explore, Chat & Profile */
+.searchbox {
+  margin: 12px 15px;
+  padding: 12px 15px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: white;
+  width: calc(100% - 30px);
+  outline: none;
+}
+.searchbox:focus { border-color: var(--gold); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.tile {
+  aspect-ratio: 1;
+  background: var(--panel2);
+  display: grid;
+  place-items: center;
+  font-size: 35px;
+  overflow: hidden;
+}
+
+.chatrow { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.chatrow .avatar { width: 48px; height: 48px; font-size: 16px; }
+.chatrow .active-dot { width: 13px; height: 13px; bottom: 1px; right: 1px; }
+.status-online { color: var(--green); font-weight: 600; }
+.status-lastseen { color: var(--muted); }
+
+.profilehead { display: flex; align-items: center; gap: 20px; padding: 22px 17px; }
+.profilehead .avatar-wrap {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.profilepic {
+  width: 82px;
+  height: 82px;
+  min-width: 82px;
+  min-height: 82px;
+  max-width: 82px;
+  max-height: 82px;
+  border-radius: 50%;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  border: 2px solid #fff7e6;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  font-weight: 850;
+  box-shadow: 0 0 20px rgba(234, 179, 84, 0.35);
+  overflow: hidden;
+  position: relative;
+}
+.profilehead .active-dot {
+  width: 18px;
+  height: 18px;
+  bottom: 3px;
+  right: 3px;
+  border-width: 3px;
+}
+.stats { display: flex; gap: 23px; text-align: center; }
+.stats b { display: block; font-size: 17px; color: #ffffff; }
+.stats span { font-size: 11px; color: var(--muted); }
+.bio { padding: 0 17px 15px; font-size: 13px; line-height: 1.5; color: var(--platinum); }
+.pbtns { display: flex; gap: 8px; padding: 0 15px 17px; }
+.pbtns button, .secondary {
+  background: var(--panel2);
+  border: 1px solid rgba(234, 179, 84, 0.25);
+  border-radius: 9px;
+  padding: 10px;
+  flex: 1;
+  font-size: 12px;
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+/* Settings & Toggle Switch */
+.settings { padding: 10px 16px; }
+.setting {
+  padding: 15px 2px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  gap: 12px;
+}
+.setting-info small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  transition: 0.25s;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: var(--muted);
+  border-radius: 50%;
+  transition: 0.25s;
+}
+.switch input:checked + .slider {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: var(--green);
+}
+.switch input:checked + .slider:before {
+  transform: translateX(20px);
+  background-color: var(--green);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+}
+
+.primary {
+  width: 100%;
+  padding: 14px;
+  border-radius: 11px;
+  background: var(--gold-grad);
+  font-weight: 800;
+  margin-top: 12px;
+  color: var(--accent-ink);
+}
+
+/* Bottom Sheet Modals */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 6, 12, 0.78);
+  backdrop-filter: blur(4px);
+  z-index: 30;
+  align-items: end;
+  justify-content: center;
+}
+.modal.show { display: flex; }
+.sheet {
+  background: linear-gradient(180deg, #1d1726 0%, #130f1a 100%);
+  border-top: 1px solid rgba(234, 179, 84, 0.35);
+  width: min(520px, 100%);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 17px 26px;
+  max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+  animation: slideUp 0.22s ease-out;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  background: rgba(234, 179, 84, 0.45);
+  border-radius: 4px;
+  margin: 0 auto 14px;
+}
+.sheet h3 {
+  margin: 0 0 14px;
+  color: var(--gold-bright);
+  text-align: center;
+  font-size: 16px;
+}
+.sheet input, .sheet textarea {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: white;
+  margin: 6px 0;
+  outline: none;
+}
+.sheet input:focus, .sheet textarea:focus { border-color: var(--gold); }
+.sheet textarea { min-height: 75px; }
+
+/* Share Sheet */
+.share-search-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.share-search-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0 12px;
+}
+.share-search-box input {
+  border: 0;
+  background: transparent;
+  padding: 10px 4px;
+  margin: 0;
+  font-size: 13px;
+}
+.share-platforms {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  overflow-x: auto;
+}
+.platform-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 60px;
+  cursor: pointer;
+}
+.platform-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--panel2);
+  border: 1px solid rgba(234, 179, 84, 0.25);
+  display: grid;
+  place-items: center;
+  color: var(--platinum);
+}
+.platform-circle.wa { background: #1fa855; border-color: #25d366; color: #fff; }
+.platform-circle.story-add { background: var(--gold-grad); color: var(--accent-ink); }
+.platform-label { font-size: 11px; color: var(--muted); text-align: center; }
+
+/* Comment Sheet */
+.comments-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 2px 14px;
+  min-height: 160px;
+}
+.comment-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.comment-row .avatar { width: 32px; height: 32px; font-size: 12px; }
+.comment-body { flex: 1; font-size: 13px; line-height: 1.4; }
+.comment-body b { color: var(--gold-bright); margin-right: 6px; }
+.comment-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.comment-input-bar {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.comment-input-bar input {
+  flex: 1;
+  margin: 0;
+  border-radius: 22px;
+  padding: 10px 15px;
+}
+.comment-post-btn {
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  font-weight: 800;
+  padding: 10px 16px;
+  border-radius: 22px;
+  font-size: 13px;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--panel2);
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  padding: 9px 18px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.7);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 50;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Chat View */
+.chatview {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 20;
+  max-width: 520px;
+  margin: auto;
+}
+.chatview.show { display: flex; flex-direction: column; }
+.chatmessages { flex: 1; overflow: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.bubble { padding: 10px 13px; border-radius: 16px; background: var(--panel2); border: 1px solid var(--line); max-width: 78%; font-size: 13px; }
+.bubble.me { align-self: flex-end; background: var(--gold-grad); color: var(--accent-ink); font-weight: 600; border: 0; }
+.sendbar { display: flex; padding: 10px; gap: 8px; border-top: 1px solid var(--line); }
+.sendbar input {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 11px 14px;
+  color: white;
+  outline: none;
+}
+.sendbar button { background: var(--gold-grad); color: var(--accent-ink); border-radius: 22px; padding: 0 18px; font-weight: 700; }
+
+.id-badge {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--gold-bright);
+  background: rgba(234, 179, 84, 0.12);
+  border: 1px solid rgba(234, 179, 84, 0.35);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 6px;
+  font-weight: 700;
+}
+.id-status {
+  font-size: 11.5px;
+  margin-top: 4px;
+  min-height: 16px;
+}
+.id-status.taken { color: #ff6b8b; }
+.id-status.available { color: var(--green); }
+.account-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 14px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.account-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.account-chip.active {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(234, 179, 84, 0.25);
+}
+.account-chip small { color: var(--muted); display: block; font-size: 11px; }
+.row-actions { display: flex; gap: 8px; margin-top: 8px; }
+.row-actions .secondary { flex: 1; }
+
+
+.header-id {
+  font-size: 21px;
+  font-weight: 850;
+  color: var(--gold-bright);
+  letter-spacing: -0.4px;
+  display: inline-flex;
+  align-items: center;
+  max-width: 72vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.profilepic img, .nav-avatar img, .avatar img, .story-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.pic-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.pic-preview {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  font-weight: 850;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid rgba(255, 226, 159, 0.5);
+  flex-shrink: 0;
+}
+.pic-preview img { width: 100%; height: 100%; object-fit: cover; }
+.pic-upload-actions { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.pic-upload-btns { display: flex; gap: 8px; }
+.pic-btn {
+  background: var(--panel);
+  border: 1px solid rgba(234, 179, 84, 0.35);
+  color: var(--gold-bright);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 9px;
+}
+.pic-btn.remove {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+
+.profilepic img, .nav-avatar img, .avatar img, .story-inner img, .pic-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block;
+}
+.nav-avatar, .avatar, .story-inner, .pic-preview {
+  position: relative;
+  overflow: hidden;
+}
+
+
+/* Theme Presets — Full Color Propagation (Design & Layout Untouched) */
+body.theme-gold,
+body.theme-gold .app,
+body.theme-gold .top,
+body.theme-gold .bottom,
+body.theme-gold .sheet,
+body.theme-gold .chatview {
+  --bg: #0d0b10;
+  --panel: #17131d;
+  --panel2: #211b29;
+  --line: #342b3f;
+  --text: #faf6f2;
+  --muted: #b0a3b5;
+  --gold: #eab354;
+  --gold-bright: #ffd27d;
+  --accent-ink: #16101c;
+  --rose: #e14b7b;
+  --platinum: #f4ece6;
+  --gold-grad: linear-gradient(135deg, #ffe29f 0%, #eab354 50%, #c87d28 100%);
+  --luxury-grad: linear-gradient(135deg, #ffcf70 0%, #e14b7b 55%, #8a3ffc 100%);
+  --platinum-grad: linear-gradient(135deg, #ffffff 0%, #f0e4da 50%, #c7b5a8 100%);
+  --surface-grad: radial-gradient(circle at 50% 0%, #24172b 0%, #0d0b10 55%);
+  --nav-grad: linear-gradient(180deg, rgba(33, 27, 41, 0.96) 0%, rgba(19, 15, 25, 0.99) 100%);
+}
+
+body.theme-emerald,
+body.theme-emerald .app,
+body.theme-emerald .top,
+body.theme-emerald .bottom,
+body.theme-emerald .sheet,
+body.theme-emerald .chatview {
+  --bg: #06130e;
+  --panel: #0d2119;
+  --panel2: #143326;
+  --line: #1f4f3b;
+  --text: #eefbf4;
+  --muted: #8fbca8;
+  --gold: #22c55e;
+  --gold-bright: #86efac;
+  --accent-ink: #051810;
+  --rose: #d4af37;
+  --platinum: #dcfce7;
+  --gold-grad: linear-gradient(135deg, #86efac 0%, #22c55e 52%, #15803d 100%);
+  --luxury-grad: linear-gradient(135deg, #f5d76e 0%, #22c55e 55%, #065f46 100%);
+  --platinum-grad: linear-gradient(135deg, #ffffff 0%, #bbf7d0 55%, #4ade80 100%);
+  --surface-grad: radial-gradient(circle at 50% 0%, #0d3b29 0%, #06130e 58%);
+  --nav-grad: linear-gradient(180deg, rgba(20, 51, 38, 0.96) 0%, rgba(9, 26, 19, 0.99) 100%);
+}
+
+body.theme-obsidian,
+body.theme-obsidian .app,
+body.theme-obsidian .top,
+body.theme-obsidian .bottom,
+body.theme-obsidian .sheet,
+body.theme-obsidian .chatview {
+  --bg: #090b0f;
+  --panel: #12161e;
+  --panel2: #1b212d;
+  --line: #2d3748;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --gold: #38bdf8;
+  --gold-bright: #bae6fd;
+  --accent-ink: #071521;
+  --rose: #f59e0b;
+  --platinum: #e2e8f0;
+  --gold-grad: linear-gradient(135deg, #bae6fd 0%, #38bdf8 52%, #0284c7 100%);
+  --luxury-grad: linear-gradient(135deg, #bae6fd 0%, #38bdf8 55%, #334155 100%);
+  --platinum-grad: linear-gradient(135deg, #ffffff 0%, #cbd5e1 55%, #64748b 100%);
+  --surface-grad: radial-gradient(circle at 50% 0%, #17253a 0%, #090b0f 58%);
+  --nav-grad: linear-gradient(180deg, rgba(27, 33, 45, 0.96) 0%, rgba(12, 16, 23, 0.99) 100%);
+}
+
+body.theme-rosegold,
+body.theme-rosegold .app,
+body.theme-rosegold .top,
+body.theme-rosegold .bottom,
+body.theme-rosegold .sheet,
+body.theme-rosegold .chatview {
+  --bg: #14080e;
+  --panel: #220e18;
+  --panel2: #331424;
+  --line: #522139;
+  --text: #fdf2f8;
+  --muted: #d49bb6;
+  --gold: #f472b6;
+  --gold-bright: #fbcfe8;
+  --accent-ink: #240716;
+  --rose: #fb7185;
+  --platinum: #fce7f3;
+  --gold-grad: linear-gradient(135deg, #fbcfe8 0%, #f472b6 52%, #be185d 100%);
+  --luxury-grad: linear-gradient(135deg, #fbcfe8 0%, #fb7185 55%, #831843 100%);
+  --platinum-grad: linear-gradient(135deg, #ffffff 0%, #f9a8d4 55%, #ec4899 100%);
+  --surface-grad: radial-gradient(circle at 50% 0%, #42142b 0%, #14080e 58%);
+  --nav-grad: linear-gradient(180deg, rgba(51, 20, 36, 0.96) 0%, rgba(25, 9, 17, 0.99) 100%);
+}
+
+body.theme-tiranga,
+body.theme-tiranga .app,
+body.theme-tiranga .top,
+body.theme-tiranga .bottom,
+body.theme-tiranga .sheet,
+body.theme-tiranga .chatview {
+  --bg: #0b0e14;
+  --panel: #131924;
+  --panel2: #1b2434;
+  --line: #2d3c54;
+  --text: #f8fafc;
+  --muted: #a5b4c8;
+  --gold: #ff9933;
+  --gold-bright: #ffc278;
+  --accent-ink: #171008;
+  --rose: #138808;
+  --platinum: #ffffff;
+  --gold-grad: linear-gradient(135deg, #ff9933 0%, #ffffff 50%, #138808 100%);
+  --luxury-grad: linear-gradient(135deg, #ff9933 0%, #ffffff 50%, #138808 100%);
+  --platinum-grad: linear-gradient(135deg, #ff9933 0%, #ffffff 50%, #138808 100%);
+  --surface-grad: radial-gradient(circle at 50% 0%, #1c2b45 0%, #0b0e14 58%);
+  --nav-grad: linear-gradient(180deg, rgba(27, 36, 52, 0.96) 0%, rgba(12, 16, 24, 0.99) 100%);
+}
+
+body { background: var(--surface-grad) !important; }
+.app { background: var(--bg) !important; border-color: var(--line) !important; }
+.top { background: var(--panel) !important; }
+.bottom {
+  background: var(--nav-grad) !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+.sheet { background: var(--panel) !important; border-top-color: var(--gold) !important; }
+.empty-btn, .primary, .comment-post-btn, .follow-btn, .bubble.me, .sendbar button, .profilepic, .avatar, .nav-avatar, .pic-preview, .share-user-pic {
+  color: var(--accent-ink) !important;
+}
+.toast {
+  background: var(--panel2) !important;
+  border-color: var(--gold) !important;
+  color: var(--gold-bright) !important;
+}
+
+.privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--gold-bright);
+  margin-left: 4px;
+}
+.privacy-pill.private {
+  border-color: var(--rose);
+  background: var(--panel2);
+  color: var(--platinum);
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.theme-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel2);
+  border: 1.5px solid var(--line);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.theme-card:active { transform: scale(0.98); }
+.theme-card.active { border-color: var(--gold-bright); }
+.theme-swatches { display: flex; gap: 6px; align-items: center; }
+.swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.privacy-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.privacy-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--panel2);
+  border: 1.5px solid var(--line);
+  cursor: pointer;
+}
+.privacy-option.active { border-color: var(--gold-bright); }
+.privacy-option small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+
+
+/* Tiranga Theme — Apply Saffron, White & Green across ALL pages */
+body.theme-tiranga .header-id,
+body.theme-tiranga .section-title,
+body.theme-tiranga .reelinfo strong,
+body.theme-tiranga .likes b,
+body.theme-tiranga .id-badge,
+body.theme-tiranga .pbtns button,
+body.theme-tiranga .nav.active {
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+body.theme-tiranga .pbtns button {
+  -webkit-text-fill-color: var(--platinum);
+  background: var(--panel2);
+  border-color: rgba(255, 153, 51, 0.55);
+}
+body.theme-tiranga .nav.active svg.icon-home,
+body.theme-tiranga .nav.active svg.icon-reels,
+body.theme-tiranga .nav.active svg.icon-chat,
+body.theme-tiranga .nav.active svg.icon-search {
+  stroke: #ff9933;
+  filter: drop-shadow(0 0 6px rgba(255, 153, 51, 0.55));
+}
+body.theme-tiranga .bottom {
+  border-color: rgba(255, 153, 51, 0.45) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(19, 136, 8, 0.45) !important;
+}
+body.theme-tiranga .ring {
+  background: linear-gradient(135deg, #ff9933 0%, #ffffff 50%, #138808 100%) !important;
+  box-shadow: 0 0 14px rgba(255, 153, 51, 0.35) !important;
+}
+body.theme-tiranga .empty-icon,
+body.theme-tiranga .searchbox:focus,
+body.theme-tiranga .id-badge {
+  border-color: rgba(255, 153, 51, 0.5) !important;
+}
+body.theme-tiranga .reel {
+  background: linear-gradient(160deg, rgba(255, 153, 51, 0.22) 0%, #131924 45%, rgba(19, 136, 8, 0.22) 100%) !important;
+}
+
+body.theme-tiranga .slider {
+  border-color: rgba(255, 153, 51, 0.45);
+}
+body.theme-tiranga .switch input:checked + .slider {
+  background: linear-gradient(90deg, rgba(255, 153, 51, 0.25), rgba(19, 136, 8, 0.35));
+  border-color: #138808;
+}
+
+
+.create-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.create-choice-btn {
+  background: var(--panel2) !important;
+  border: 1.5px solid var(--line) !important;
+  border-radius: 14px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--platinum);
+}
+.create-choice-btn:active { transform: scale(0.97); }
+.create-choice-btn span { font-size: 10.5px; color: var(--muted); font-weight: 500; }
+.media-preview-box {
+  width: 100%;
+  aspect-ratio: 1/1;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin: 8px 0 10px;
+  position: relative;
+}
+.media-preview-box.show { display: flex; }
+.media-preview-box img,
+.media-preview-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.camera-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.camera-controls button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.postimg img, .postimg video {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  display: block;
+}
+.reel video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+.reel-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+.storage-note {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 8px;
+}
+
+
+.cloud-note {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.cloud-status-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  background: var(--panel2);
+  margin-bottom: 8px;
+}
+
+</style>
+</head>
+<body class="theme-gold">
+
+<div class="app" id="app">
+  <!-- Top Header -->
+  <header class="top">
+    <div class="brand" id="headerTitle">GupShup<span>Social</span></div>
+    <div class="top-actions">
+      <!-- Create Post (+) -->
+      <button class="iconbtn" onclick="openUpload()" aria-label="New Post">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <rect x="3" y="3" width="18" height="18" rx="5"/>
+          <line x1="12" y1="8" x2="12" y2="16"/>
+          <line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+      </button>
+
+      <!-- Heart Notification Icon -->
+      <button class="iconbtn" id="notifBtn" onclick="openNotifications()" aria-label="Notifications">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        <span class="notif-dot" id="notifDot"></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Home Page -->
+    <section id="home" class="page active">
+      <div class="stories" id="stories"></div>
+      <div id="feed"></div>
+    </section>
+
+    <!-- Notifications Page -->
+    <section id="notifications" class="page">
+      <div class="section-title">
+        <button class="iconbtn" style="font-size:24px" onclick="openPage('home', document.querySelector('.nav'))">‹</button>
+        Notifications
+      </div>
+      <div id="notifList"></div>
+    </section>
+
+    <!-- Reels Page -->
+    <section id="reel" class="page">
+      <div class="reels" id="reels">
+        <article class="reel">
+          <div class="reelcenter" ondblclick="this.parentElement.querySelector('.like-btn').classList.add('liked')">🎬</div>
+          <div class="reelinfo">
+            <strong id="reelUser">@gupshup_user</strong>
+            Welcome to GupShup Social ✨
+            <div class="sub">#gupshupsocial #reels</div>
+          </div>
+          <div class="reeltools">
+            <button class="like-btn" onclick="this.classList.toggle('liked')" aria-label="Like">
+              <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <small>Like</small>
+            </button>
+            <button onclick="openComments('reel_1')" aria-label="Comment">
+              <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <small>Comment</small>
+            </button>
+            <button onclick="openShare('Welcome to GupShup Social ✨')" aria-label="Share">
+              <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <small>Share</small>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Chat Page -->
+    <section id="chat" class="page">
+      <div class="section-title">Messages</div>
+      <input class="searchbox" placeholder="Search real users..." oninput="filterChats(this.value)">
+      <div id="chatlist"></div>
+    </section>
+
+    <!-- Explore / Search Page -->
+    <section id="search" class="page">
+      <div class="section-title">Explore</div>
+      <input class="searchbox" placeholder="Search posts, tags..." oninput="searchExplore(this.value)">
+      <div id="explore"></div>
+    </section>
+
+    <!-- Profile Page -->
+    <section id="profile" class="page">
+      <div class="section-title" style="justify-content:space-between">
+        <span>Profile</span>
+        <button style="background:none;font-size:20px;color:var(--gold-bright)" onclick="openSettings()">⚙</button>
+      </div>
+      <div class="profilehead">
+        <div class="avatar-wrap">
+          <div class="profilepic" id="profilePic">G</div>
+          <span class="active-dot" id="profileActiveDot"></span>
+        </div>
+        <div class="stats">
+          <div><b id="postCount">0</b><span>Posts</span></div>
+          <div><b>0</b><span>Followers</span></div>
+          <div><b>0</b><span>Following</span></div>
+        </div>
+      </div>
+      <div class="bio">
+        <b id="profileName">Your Name</b>
+        <span class="id-badge" id="profileUserId">ID: GS-000000</span>
+        <span id="profileStatusTag" style="font-size:11.5px;color:var(--green);font-weight:600">• Active now</span><br>
+        <span style="color:var(--muted)" id="profileHandle">@gupshup_user</span><br>
+        Welcome to GupShup Social ✨
+      </div>
+      <div class="pbtns">
+        <button onclick="openAccountModal('edit')">Edit profile</button>
+        <button onclick="openAccountModal('create')">+ New ID / Switch</button>
+        <button onclick="openSettings()">Settings</button>
+      </div>
+      <div id="profileGrid"></div>
+    </section>
+
+    <!-- Settings Page -->
+    <section id="settings" class="page">
+      <div class="section-title">
+        <button class="iconbtn" style="font-size:24px" onclick="openPage('profile')">‹</button>
+        Settings
+      </div>
+      <div class="settings">
+        <div class="setting">
+          <div class="setting-info">
+            <div>Activity Status (Online & Last Seen)</div>
+            <small id="activityDesc">Active: Green dot aur last active time dikhega</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="activityToggle" checked onchange="toggleActivityStatus(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting" onclick="editProfile()" style="cursor:pointer">Edit profile <span>›</span></div>
+        <div class="setting" onclick="openPrivacyModal()" style="cursor:pointer">
+          <div>Account privacy</div>
+          <span id="settingsPrivacyLabel" style="color:var(--gold-bright)">Public ›</span>
+        </div>
+        <div class="setting" onclick="openThemeModal()" style="cursor:pointer">
+          <div>Theme</div>
+          <span id="settingsThemeLabel" style="color:var(--gold-bright)">Champagne Gold & Velvet ›</span>
+        </div>
+        <div class="setting" onclick="openCloudConfigModal()" style="cursor:pointer">
+          <div>Cloud Storage (Firebase / R2 / Cloudinary)</div>
+          <span id="settingsCloudLabel" style="color:var(--gold-bright)">Not Connected ›</span>
+        </div>
+        <div class="setting">About GupShup Social <span>›</span></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Bottom Bar -->
+  <nav class="bottom" id="bottom">
+    <button class="nav active" onclick="openPage('home',this)" aria-label="Home">
+      <svg class="icon-home" viewBox="0 0 24 24">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+      </svg>
+    </button>
+    <button class="nav" onclick="openPage('reel',this)" aria-label="Reels">
+      <svg class="icon-reels" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="5"/>
+        <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
+    <button class="nav" onclick="openPage('chat',this)" aria-label="Messages">
+      <svg class="icon-chat" viewBox="0 0 24 24">
+        <line x1="22" y1="3" x2="9.2" y2="12.8"/>
+        <polygon points="22 3 15 21 9.2 12.8 2 9 22 3"/>
+      </svg>
+    </button>
+    <button class="nav" onclick="openPage('search',this)" aria-label="Search">
+      <svg class="icon-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7.5"/>
+        <line x1="20.5" y1="20.5" x2="16.3" y2="16.3"/>
+      </svg>
+    </button>
+    <button class="nav" onclick="openPage('profile',this)" aria-label="Profile">
+      <div class="nav-avatar" id="bottomAvatar">G</div>
+    </button>
+  </nav>
+</div>
+
+<!-- Create Post Modal (2 Options: Camera + Upload Photo / 60s Video) -->
+<div class="modal" id="uploadModal" onclick="if(event.target===this)closeUpload()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>New Post</h3>
+
+    <div class="create-choice-grid">
+      <button type="button" class="create-choice-btn" onclick="openLiveCamera()">
+        📷 Open Camera
+        <span>Photo ya 60s video</span>
+      </button>
+      <button type="button" class="create-choice-btn" onclick="triggerMediaUpload()">
+        🖼️ Upload Media
+        <span>Photo (Post) / ≤60s Video (Reel)</span>
+      </button>
+    </div>
+
+    <input type="file" id="mediaFileInput" accept="image/*,video/*" style="display:none" onchange="handleMediaFileSelect(event)">
+
+    <div class="media-preview-box" id="cameraBox">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+    </div>
+    <div class="camera-controls" id="cameraControls" style="display:none">
+      <button type="button" class="secondary" onclick="captureCameraPhoto()">Capture Photo</button>
+      <button type="button" class="secondary" id="recBtn" onclick="toggleCameraRecording()">Record 60s Video</button>
+      <button type="button" class="secondary" onclick="stopLiveCamera()">Close Cam</button>
+    </div>
+
+    <div class="media-preview-box" id="mediaPreviewBox"></div>
+
+    <input id="newEmoji" placeholder="Emoji (optional, agar photo nahi hai)" value="💛">
+    <textarea id="newCaption" placeholder="Write a caption..."></textarea>
+    <button class="primary" id="shareMediaBtn" onclick="createPost()">Share Post</button>
+    <div class="storage-note" id="storageStatusText">Storage: IndexedDB Ready (Photo → Post, Video ≤60s → Reels)</div>
+  </div>
+</div>
+
+<!-- Share Bottom Sheet (Real Users + External Platforms) -->
+<div class="modal" id="shareModal" onclick="if(event.target===this)closeShare()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="share-search-row">
+      <div class="share-search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0a3b5" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.3" y2="16.3"/>
+        </svg>
+        <input id="shareSearch" placeholder="Search real GupShup users..." oninput="renderShareUsers(this.value)">
+      </div>
+    </div>
+    <div id="shareUsersArea"></div>
+    <div class="share-platforms">
+      <div class="platform-item" onclick="shareAction('Added to your GupShup Story ✨')">
+        <div class="platform-circle story-add">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        </div>
+        <span class="platform-label">Add to story</span>
+      </div>
+      <div class="platform-item" onclick="shareToWhatsApp()">
+        <div class="platform-circle wa">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </div>
+        <span class="platform-label">WhatsApp</span>
+      </div>
+      <div class="platform-item" onclick="shareAction('Link copied to clipboard! 🔗')">
+        <div class="platform-circle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </div>
+        <span class="platform-label">Copy link</span>
+      </div>
+      <div class="platform-item" onclick="nativeShare()">
+        <div class="platform-circle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        </div>
+        <span class="platform-label">More Apps</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Comment Box Bottom Sheet -->
+<div class="modal" id="commentModal" onclick="if(event.target===this)closeComments()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>Comments</h3>
+    <div class="comments-list" id="commentsList"></div>
+    <div class="comment-input-bar">
+      <div class="avatar" id="commentUserAvatar" style="width:34px;height:34px;font-size:13px">G</div>
+      <input id="commentInput" placeholder="Write a comment..." onkeydown="if(event.key==='Enter')postComment()">
+      <button class="comment-post-btn" onclick="postComment()">Post</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Unique User ID & Account Manager Modal -->
+<div class="modal" id="accountModal" onclick="if(event.target===this)closeAccountModal()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3 id="accountModalTitle">Create Unique User ID</h3>
+    <div id="savedAccountsSection">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Saved Accounts (tap to switch):</div>
+      <div class="account-list" id="savedAccountsList"></div>
+    </div>
+    <div class="pic-upload-row">
+      <div class="pic-preview" id="accPicPreview">G</div>
+      <div class="pic-upload-actions">
+        <div style="font-size:12px;color:var(--platinum);font-weight:700">Profile Picture</div>
+        <div class="pic-upload-btns">
+          <button type="button" class="pic-btn" onclick="triggerProfilePicUpload()">Upload Photo</button>
+          <button type="button" class="pic-btn remove" onclick="clearDraftProfilePic()">Remove</button>
+        </div>
+        <input type="file" id="accPicFileInput" accept="image/*" style="display:none" onchange="handleProfilePicFile(event)">
+      </div>
+    </div>
+    <input id="accNameInput" placeholder="Display Name (e.g. Vaishu ModeLuxe)">
+    <div class="row-actions" style="margin-top:4px;margin-bottom:4px">
+      <input id="accIdInput" placeholder="Unique User ID (e.g. chhotu_media)" oninput="validateUserIdInput()" style="margin:0">
+      <button class="secondary" type="button" onclick="fillSuggestedId()" style="flex:0 0 auto;padding:0 12px">Auto ID</button>
+    </div>
+    <div class="id-status" id="idStatusText"></div>
+    <textarea id="accBioInput" placeholder="Bio..." style="min-height:56px"></textarea>
+    <button class="primary" onclick="saveAccountProfile()">Save & Use This ID</button>
+  </div>
+</div>
+
+
+<!-- Account Privacy Modal (Public / Private) -->
+<div class="modal" id="privacyModal" onclick="if(event.target===this)closePrivacyModal()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>Account Privacy</h3>
+    <div class="privacy-choice">
+      <div class="privacy-option" id="optPublic" onclick="setAccountPrivacy('public')">
+        <div>
+          <strong>Public Account</strong>
+          <small>Koi bhi aapki posts, reels aur profile dekh sakta hai.</small>
+        </div>
+        <span id="checkPublic"></span>
+      </div>
+      <div class="privacy-option" id="optPrivate" onclick="setAccountPrivacy('private')">
+        <div>
+          <strong>Private Account</strong>
+          <small>Sirf approved followers hi aapki posts aur activity dekh sakenge.</small>
+        </div>
+        <span id="checkPrivate"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Theme Selector Modal -->
+<div class="modal" id="themeModal" onclick="if(event.target===this)closeThemeModal()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>Choose Premium Theme</h3>
+    <div class="theme-grid" id="themeGrid"></div>
+  </div>
+</div>
+
+
+<!-- Cloud Storage Config Modal (No Browser Local Storage for Posts/Reels) -->
+<div class="modal" id="cloudModal" onclick="if(event.target===this)closeCloudConfigModal()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>Cloud Storage Setup</h3>
+    <div class="cloud-status-pill" id="cloudModeBadge">Mode: Cloud Only (No Local Media)</div>
+    <div class="cloud-note">
+      Posts aur Reels ab browser ke local storage / IndexedDB me save nahi honge.
+      <b>Firebase Realtime DB + Storage</b> (ya <b>Cloudinary / Upload Endpoint</b>) configure karein.
+    </div>
+    <input id="cfgFirebaseDbUrl" placeholder="Firebase Realtime DB URL (https://xxx.firebaseio.com)">
+    <input id="cfgFirebaseBucket" placeholder="Firebase Storage Bucket (xxx.appspot.com)">
+    <input id="cfgUploadEndpoint" placeholder="Optional Media Upload API / Cloudinary URL">
+    <input id="cfgUploadPreset" placeholder="Optional Upload Preset / Bearer Token">
+    <button class="primary" onclick="saveCloudConfig()">Save Cloud Storage</button>
+    <button class="secondary" style="margin-top:8px" onclick="clearCloudConfig()">Disconnect</button>
+  </div>
+</div>
+
+<!-- Toast Feedback -->
+<div class="toast" id="toast"></div>
+
+<!-- Chat Conversation View -->
+<div class="chatview" id="chatView">
+  <header class="top">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="iconbtn" style="font-size:24px" onclick="closeChat()">‹</button>
+      <div class="avatar-wrap">
+        <div class="avatar" id="chatHeaderAvatar" style="width:34px;height:34px;font-size:13px">U</div>
+        <span class="active-dot" id="chatHeaderDot" style="display:none"></span>
+      </div>
+      <div>
+        <strong id="chatUser" style="display:block;font-size:14px">User</strong>
+        <small id="chatUserStatus" style="font-size:11px;color:var(--green)"></small>
+      </div>
+    </div>
+  </header>
+  <div class="chatmessages" id="chatMessages"></div>
+  <div class="sendbar">
+    <input id="msgInput" placeholder="Message..." onkeydown="if(event.key==='Enter')sendMsg()">
+    <button onclick="sendMsg()">Send</button>
+  </div>
+</div>
+
+<script>
+// Persistent Unique ID Registry (prevents duplicate IDs across accounts)
+const STORAGE_ACCOUNTS_KEY = 'gupshup_accounts_v1';
+const STORAGE_ACTIVE_ID_KEY = 'gupshup_active_id_v1';
+
+function generateUniqueId(baseName = 'user') {
+  const clean = (baseName || 'user').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 12) || 'user';
+  const taken = new Set(loadAccounts().map(a => a.userId.toLowerCase()));
+  let candidate = clean;
+  if (!taken.has(candidate)) return candidate;
+  let counter = 1;
+  while (taken.has(`${clean}_${counter}`)) counter++;
+  return `${clean}_${counter}`;
+}
+
+function loadAccounts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_ACCOUNTS_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAccounts(list) {
+  localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(list));
+}
+
+function initAccounts() {
+  let accounts = loadAccounts();
+  let activeId = localStorage.getItem(STORAGE_ACTIVE_ID_KEY);
+  if (!accounts.length) {
+    const firstId = 'gs_' + Math.floor(100000 + Math.random() * 900000);
+    accounts = [{
+      userId: firstId,
+      name: 'Your Name',
+      bio: 'Welcome to GupShup Social ✨',
+      online: true,
+      lastActiveAt: Date.now()
+    }];
+    saveAccounts(accounts);
+    activeId = firstId;
+    localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activeId);
+  }
+  const found = accounts.find(a => a.userId === activeId) || accounts[0];
+  return found;
+}
+
+const activeAcc = initAccounts();
+
+// Current logged-in user (No fake accounts)
+const currentUser = {
+  userId: activeAcc.userId,
+  name: activeAcc.name,
+  handle: activeAcc.userId,
+  bio: activeAcc.bio || 'Welcome to GupShup Social ✨',
+  avatar: activeAcc.avatar || '',
+  online: true,
+  lastActiveAt: Date.now()
+};
+
+let draftAvatarDataUrl = currentUser.avatar || '';
+
+function renderAvatarContent(el, avatarUrl, fallbackName) {
+  if (!el) return;
+  const initial = (fallbackName || 'G')[0].toUpperCase();
+  if (avatarUrl) {
+    el.innerHTML = `<img src="${avatarUrl}" alt="${initial}">`;
+  } else {
+    el.textContent = initial;
+  }
+}
+
+function triggerProfilePicUpload() {
+  document.getElementById('accPicFileInput').click();
+}
+
+function clearDraftProfilePic() {
+  draftAvatarDataUrl = '';
+  document.getElementById('accPicFileInput').value = '';
+  renderAvatarContent(document.getElementById('accPicPreview'), '', document.getElementById('accNameInput').value || currentUser.name);
+}
+
+function handleProfilePicFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const size = 280;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const side = Math.min(img.width, img.height);
+      const sx = Math.floor((img.width - side) / 2);
+      const sy = Math.floor((img.height - side) / 2);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      draftAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      renderAvatarContent(document.getElementById('accPicPreview'), draftAvatarDataUrl, document.getElementById('accNameInput').value || currentUser.name);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+let accountModalMode = 'edit';
+
+// Activity Status setting (persisted in localStorage)
+let showActivityStatus = localStorage.getItem('gupshup_activity_status') !== 'false';
+
+// Real users array (synced from registered accounts excluding active user)
+const realUsers = [];
+const posts = [];
+const notificationsData = [];
+const commentsStore = { reel_1: [] };
+
+function syncRealUsersFromRegistry() {
+  const accounts = loadAccounts();
+  realUsers.length = 0;
+  accounts.forEach(acc => {
+    if (acc.userId !== currentUser.userId) {
+      realUsers.push({
+        userId: acc.userId,
+        name: acc.name,
+        handle: acc.userId,
+        avatar: acc.avatar || '',
+        online: Boolean(acc.online),
+        lastActiveAt: acc.lastActiveAt || Date.now()
+      });
+    }
+  });
+}
+
+
+// Cloud-Only Storage (Firebase Realtime DB + Cloudflare R2 Worker)
+const CLOUD_CFG_KEY = 'gupshup_cloud_cfg_v1';
+let draftMedia = { type: 'emoji', value: '💛', blob: null, duration: 0, fileName: '' };
+let cameraStream = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recTimer = null;
+let cloudSyncTimer = null;
+
+const DEFAULT_CLOUD_CONFIG = {
+  dbUrl: 'https://vaishu-modeluxe-default-rtdb.firebaseio.com',
+  bucket: '',
+  uploadEndpoint: 'https://modeluxe-r2-upload.vaishumodeluxe.workers.dev',
+  uploadPreset: ''
+};
+
+function loadCloudConfig() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CLOUD_CFG_KEY) || 'null');
+    if (saved && (saved.dbUrl || saved.uploadEndpoint)) {
+      return { ...DEFAULT_CLOUD_CONFIG, ...saved };
+    }
+    return { ...DEFAULT_CLOUD_CONFIG };
+  } catch {
+    return { ...DEFAULT_CLOUD_CONFIG };
+  }
+}
+
+function saveCloudConfig() {
+  const cfg = {
+    dbUrl: (document.getElementById('cfgFirebaseDbUrl').value || '').trim().replace(/\/+$/, ''),
+    bucket: (document.getElementById('cfgFirebaseBucket').value || '').trim(),
+    uploadEndpoint: (document.getElementById('cfgUploadEndpoint').value || '').trim().replace(/\/+$/, ''),
+    uploadPreset: (document.getElementById('cfgUploadPreset').value || '').trim()
+  };
+  sessionStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+  syncCloudUI();
+  closeCloudConfigModal();
+  showToast('Cloud storage config saved (session) ☁️');
+  hydrateSavedMedia();
+  syncCloudAccountsAndPresence();
+}
+
+function clearCloudConfig() {
+  sessionStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ dbUrl: '', bucket: '', uploadEndpoint: '', uploadPreset: '' }));
+  syncCloudUI();
+  closeCloudConfigModal();
+  showToast('Cloud storage disconnected');
+}
+
+function openCloudConfigModal() {
+  const cfg = loadCloudConfig();
+  document.getElementById('cfgFirebaseDbUrl').value = cfg.dbUrl || '';
+  document.getElementById('cfgFirebaseBucket').value = cfg.bucket || '';
+  document.getElementById('cfgUploadEndpoint').value = cfg.uploadEndpoint || '';
+  document.getElementById('cfgUploadPreset').value = cfg.uploadPreset || '';
+  document.getElementById('cloudModal').classList.add('show');
+}
+
+function closeCloudConfigModal() {
+  document.getElementById('cloudModal').classList.remove('show');
+}
+
+function syncCloudUI() {
+  const cfg = loadCloudConfig();
+  const connected = Boolean(cfg.dbUrl || cfg.uploadEndpoint);
+  const lbl = document.getElementById('settingsCloudLabel');
+  if (lbl) lbl.textContent = connected ? 'Connected ›' : 'Not Connected ›';
+  const badge = document.getElementById('cloudModeBadge');
+  if (badge) badge.textContent = connected ? 'Mode: R2 + Firebase Connected ☁️' : 'Mode: Cloud Required (No Local Media)';
+  const note = document.getElementById('storageStatusText');
+  if (note) {
+    note.innerText = connected
+      ? 'Cloud Active: Photo → R2 Post, Video ≤60s → R2 Reel, Meta → Firebase RTDB'
+      : 'Cloud setup required: Settings → Cloud Storage me URL daalein';
+  }
+}
+
+function extractMediaUrlFromResponse(data) {
+  if (!data || typeof data !== 'object') return '';
+  return (
+    data.url ||
+    data.secure_url ||
+    data.downloadURL ||
+    data.publicUrl ||
+    (data.data && (data.data.url || data.data.publicUrl)) ||
+    ''
+  );
+}
+
+async function uploadBlobToCloud(blob, folder, fileName) {
+  const cfg = loadCloudConfig();
+  if (cfg.uploadEndpoint) {
+    const fd = new FormData();
+    const fullFolder = `gupshup/${folder}`;
+    fd.append('folder', fullFolder);
+    fd.append('keyPrefix', fullFolder);
+    fd.append('file', blob, fileName || `${folder}_${Date.now()}`);
+    if (cfg.uploadPreset) fd.append('upload_preset', cfg.uploadPreset);
+
+    const headers = {};
+    if (cfg.uploadPreset && !cfg.uploadEndpoint.includes('cloudinary')) {
+      headers['Authorization'] = `Bearer ${cfg.uploadPreset}`;
+    }
+
+    const endpoint = `${cfg.uploadEndpoint}?folder=${encodeURIComponent(fullFolder)}`;
+    const res = await fetch(endpoint, { method: 'POST', headers, body: fd });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Upload API ${res.status}: ${errText}`);
+    }
+    const data = await res.json().catch(() => ({}));
+    return extractMediaUrlFromResponse(data);
+  }
+  if (cfg.bucket) {
+    const cleanBucket = cfg.bucket.replace(/^gs:\/\//, '').replace(/\/+$/, '');
+    const objectPath = encodeURIComponent(`gupshup/${folder}/${Date.now()}_${fileName || 'media'}`);
+    const res = await fetch(`https://firebasestorage.googleapis.com/v0/b/${cleanBucket}/o?uploadType=media&name=${objectPath}`, {
+      method: 'POST',
+      headers: { 'Content-Type': blob.type || 'application/octet-stream' },
+      body: blob
+    });
+    if (!res.ok) throw new Error('Firebase Storage upload failed');
+    const info = await res.json();
+    const token = info.downloadTokens ? `&token=${info.downloadTokens}` : '';
+    return `https://firebasestorage.googleapis.com/v0/b/${cleanBucket}/o/${objectPath}?alt=media${token}`;
+  }
+  return '';
+}
+
+async function saveRecordToCloudDB(record) {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl) return false;
+  const res = await fetch(`${cfg.dbUrl}/gupshup_social/items/${record.id}.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(record)
+  });
+  if (!res.ok) throw new Error(`Firebase DB write failed (${res.status})`);
+  return true;
+}
+
+async function loadAllMediaFromCloudDB() {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl) return [];
+  const res = await fetch(`${cfg.dbUrl}/gupshup_social/items.json`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  if (!data || typeof data !== 'object') return [];
+  return Object.values(data);
+}
+
+async function syncCloudComments(targetId) {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl) return;
+  try {
+    const res = await fetch(`${cfg.dbUrl}/gupshup_social/comments/${targetId}.json`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      commentsStore[targetId] = Object.values(data).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    }
+  } catch {}
+}
+
+async function saveCloudComment(targetId, commentObj) {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl) return;
+  try {
+    await fetch(`${cfg.dbUrl}/gupshup_social/comments/${targetId}.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(commentObj)
+    });
+  } catch {}
+}
+
+async function syncCloudAccountsAndPresence() {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl) return;
+  try {
+    const safeId = encodeURIComponent(currentUser.userId);
+    await fetch(`${cfg.dbUrl}/gupshup_social/users/${safeId}.json`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: currentUser.userId,
+        name: currentUser.name,
+        bio: currentUser.bio || '',
+        avatar: currentUser.avatar || '',
+        online: Boolean(currentUser.online && showActivityStatus),
+        lastActiveAt: Date.now()
+      })
+    });
+
+    const res = await fetch(`${cfg.dbUrl}/gupshup_social/users.json`);
+    if (!res.ok) return;
+    const usersObj = await res.json();
+    if (!usersObj || typeof usersObj !== 'object') return;
+
+    const remoteUsers = Object.values(usersObj).filter(u => u && u.userId && u.userId !== currentUser.userId);
+    realUsers.length = 0;
+    remoteUsers.forEach(u => {
+      realUsers.push({
+        userId: u.userId,
+        name: u.name || u.userId,
+        handle: u.userId,
+        avatar: u.avatar || '',
+        online: Boolean(u.online),
+        lastActiveAt: u.lastActiveAt || Date.now()
+      });
+    });
+    renderStories();
+    renderChats();
+  } catch {}
+}
+
+function triggerMediaUpload() {
+  stopLiveCamera();
+  document.getElementById('mediaFileInput').click();
+}
+
+function setDraftPreview(kind, src) {
+  const box = document.getElementById('mediaPreviewBox');
+  if (!src) {
+    box.classList.remove('show');
+    box.innerHTML = '';
+    return;
+  }
+  if (kind === 'video') {
+    box.innerHTML = `<video src="${src}" controls playsinline></video>`;
+  } else {
+    box.innerHTML = `<img src="${src}" alt="Preview">`;
+  }
+  box.classList.add('show');
+}
+
+function handleMediaFileSelect(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  if (file.type.startsWith('video/')) {
+    const url = URL.createObjectURL(file);
+    const tempVid = document.createElement('video');
+    tempVid.preload = 'metadata';
+    tempVid.onloadedmetadata = () => {
+      const dur = tempVid.duration || 0;
+      if (dur > 60.5) {
+        URL.revokeObjectURL(url);
+        event.target.value = '';
+        showToast('Video 60 second se zyada hai! Max 60s allowed.');
+        return;
+      }
+      draftMedia = { type: 'video', value: url, blob: file, duration: Math.round(dur), fileName: file.name };
+      setDraftPreview('video', url);
+      document.getElementById('shareMediaBtn').innerText = 'Publish to Reels';
+      document.getElementById('storageStatusText').innerText = `Video (${Math.round(dur)}s) → R2 Reels me jayegi`;
+    };
+    tempVid.src = url;
+  } else if (file.type.startsWith('image/')) {
+    const url = URL.createObjectURL(file);
+    draftMedia = { type: 'image', value: url, blob: file, duration: 0, fileName: file.name };
+    setDraftPreview('image', url);
+    document.getElementById('shareMediaBtn').innerText = 'Share Post';
+    document.getElementById('storageStatusText').innerText = 'Photo → R2 Post me jayegi';
+  }
+}
+
+async function openLiveCamera() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      triggerMediaUpload();
+      return;
+    }
+    stopLiveCamera();
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: true
+    });
+    const vid = document.getElementById('cameraVideo');
+    vid.srcObject = cameraStream;
+    document.getElementById('cameraBox').classList.add('show');
+    document.getElementById('cameraControls').style.display = 'flex';
+    showToast('Camera open ho gaya 📷');
+  } catch (err) {
+    showToast('Camera permission nahi mili, gallery open kar rahe hain');
+    triggerMediaUpload();
+  }
+}
+
+function stopLiveCamera() {
+  if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    try { mediaRecorder.stop(); } catch {}
+  }
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+  document.getElementById('cameraBox').classList.remove('show');
+  document.getElementById('cameraControls').style.display = 'none';
+  const recBtn = document.getElementById('recBtn');
+  if (recBtn) recBtn.innerText = 'Record 60s Video';
+}
+
+function captureCameraPhoto() {
+  const vid = document.getElementById('cameraVideo');
+  if (!cameraStream || !vid.videoWidth) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = vid.videoWidth;
+  canvas.height = vid.videoHeight;
+  canvas.getContext('2d').drawImage(vid, 0, 0);
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    draftMedia = { type: 'image', value: url, blob, duration: 0, fileName: 'camera_photo.jpg' };
+    setDraftPreview('image', url);
+    document.getElementById('shareMediaBtn').innerText = 'Share Post';
+    document.getElementById('storageStatusText').innerText = 'Captured Photo → R2 Post me jayegi';
+    stopLiveCamera();
+    showToast('Photo capture ho gayi ✅');
+  }, 'image/jpeg', 0.88);
+}
+
+function toggleCameraRecording() {
+  const recBtn = document.getElementById('recBtn');
+  if (!cameraStream) return;
+
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+    return;
+  }
+
+  recordedChunks = [];
+  const startTime = Date.now();
+  try {
+    mediaRecorder = new MediaRecorder(cameraStream);
+  } catch {
+    showToast('Is browser me video recording supported nahi hai');
+    return;
+  }
+
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+  mediaRecorder.onstop = () => {
+    if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+    const dur = Math.min(60, Math.max(1, Math.round((Date.now() - startTime) / 1000)));
+    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    draftMedia = { type: 'video', value: url, blob, duration: dur, fileName: 'reel_60s.webm' };
+    setDraftPreview('video', url);
+    document.getElementById('shareMediaBtn').innerText = 'Publish to Reels';
+    document.getElementById('storageStatusText').innerText = `Recorded Video (${dur}s) → R2 Reels me jayegi`;
+    stopLiveCamera();
+    showToast(`Video recorded (${dur}s) — R2 Reels me jayegi 🎬`);
+  };
+
+  mediaRecorder.start();
+  recBtn.innerText = 'Stop Recording';
+  showToast('Recording start (Max 60s)...');
+  recTimer = setTimeout(() => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+    }
+  }, 60000);
+}
+
+function renderDynamicReels() {
+  const reelsContainer = document.getElementById('reels');
+  if (!reelsContainer) return;
+  const videoPosts = posts.filter(p => p.mediaType === 'video' && p.mediaUrl);
+  const baseReel = `
+    <article class="reel">
+      <div class="reelcenter" ondblclick="this.parentElement.querySelector('.like-btn').classList.add('liked')">🎬</div>
+      <div class="reelinfo">
+        <strong id="reelUser">@${currentUser.handle}</strong>
+        Welcome to GupShup Social ✨
+        <div class="sub">#gupshupsocial #reels</div>
+      </div>
+      <div class="reeltools">
+        <button class="like-btn" onclick="this.classList.toggle('liked')" aria-label="Like">
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <small>Like</small>
+        </button>
+        <button onclick="openComments('reel_1')" aria-label="Comment">
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <small>Comment</small>
+        </button>
+        <button onclick="openShare('Welcome to GupShup Social ✨')" aria-label="Share">
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <small>Share</small>
+        </button>
+      </div>
+    </article>
+  `;
+  const userReels = videoPosts.map(v => `
+    <article class="reel">
+      <video src="${v.mediaUrl}" autoplay loop playsinline controls></video>
+      <div class="reelinfo">
+        <span class="reel-badge">Reel • ${v.duration || 0}s</span>
+        <strong>@${v.user}</strong>
+        ${v.caption}
+      </div>
+      <div class="reeltools">
+        <button class="like-btn ${v.liked ? 'liked' : ''}" onclick="this.classList.toggle('liked')" aria-label="Like">
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <small>Like</small>
+        </button>
+        <button onclick="openComments('${v.id}')" aria-label="Comment">
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <small>Comment</small>
+        </button>
+        <button onclick="openShare('${v.caption.replace(/'/g, "")}')" aria-label="Share">
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <small>Share</small>
+        </button>
+      </div>
+    </article>
+  `).join('');
+  reelsContainer.innerHTML = userReels + baseReel;
+}
+
+async function hydrateSavedMedia() {
+  try {
+    const items = await loadAllMediaFromCloudDB();
+    items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    posts.length = 0;
+    items.forEach(item => {
+      commentsStore[item.id] = commentsStore[item.id] || [];
+      posts.push({
+        id: item.id,
+        user: item.user || currentUser.handle,
+        mediaType: item.mediaType || 'emoji',
+        emoji: item.emoji || '💛',
+        mediaUrl: item.mediaUrl || '',
+        duration: item.duration || 0,
+        likes: item.likes || 0,
+        caption: item.caption || '',
+        liked: false,
+        saved: false
+      });
+    });
+    renderFeed();
+    renderDynamicReels();
+  } catch {}
+}
+
+function startCloudLiveSync() {
+  if (cloudSyncTimer) clearInterval(cloudSyncTimer);
+  cloudSyncTimer = setInterval(() => {
+    hydrateSavedMedia();
+    syncCloudAccountsAndPresence();
+  }, 15000);
+}
+
+let activeCommentTarget = 'reel_1';
+let activeShareText = 'Check this out on GupShup Social ✨';
+
+// Helper: Format exact "Active now" or "Active Xm/Xh/Xd ago"
+function formatLastActive(user) {
+  if (!showActivityStatus) return '';
+  if (user.online) return 'Active now';
+  const diffSec = Math.max(1, Math.floor((Date.now() - user.lastActiveAt) / 1000));
+  if (diffSec < 60) return 'Active just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `Active ${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `Active ${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `Active ${days}d ago`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function toggleActivityStatus(isEnabled) {
+  showActivityStatus = isEnabled;
+  localStorage.setItem('gupshup_activity_status', isEnabled ? 'true' : 'false');
+  if (!isEnabled) {
+    currentUser.lastActiveAt = Date.now();
+  }
+  updateActivityUI();
+  showToast(isEnabled ? 'Activity Status Activated 🟢' : 'Activity Status Deactivated');
+}
+
+function updateActivityUI() {
+  const toggleEl = document.getElementById('activityToggle');
+  if (toggleEl) toggleEl.checked = showActivityStatus;
+
+  const descEl = document.getElementById('activityDesc');
+  if (descEl) {
+    descEl.innerText = showActivityStatus
+      ? 'Active: Green dot aur last active time dikhega'
+      : 'Deactivated: Green dot aur active time chhupa hua hai';
+  }
+
+  const pDot = document.getElementById('profileActiveDot');
+  const pTag = document.getElementById('profileStatusTag');
+  if (pDot) pDot.style.display = (showActivityStatus && currentUser.online) ? 'block' : 'none';
+  if (pTag) {
+    pTag.style.display = showActivityStatus ? 'inline' : 'none';
+    pTag.innerText = '• ' + formatLastActive(currentUser);
+  }
+
+  renderStories();
+  renderFeed();
+  renderChats();
+}
+
+function renderStories() {
+  const yourStoryDot = (showActivityStatus && currentUser.online) ? `<span class="active-dot"></span>` : '';
+  const realStoriesHtml = realUsers.map(u => `
+    <div class="story">
+      <div class="ring">
+        <div class="story-inner">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : u.name[0].toUpperCase()}</div>
+        ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
+      </div>
+      <div>${u.handle}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('stories').innerHTML = `
+    <div class="story" onclick="openUpload()">
+      <div class="ring">
+        <div class="story-inner">${currentUser.avatar ? `<img src="${currentUser.avatar}" alt="Story">` : "+"}</div>
+        ${yourStoryDot}
+      </div>
+      <div>Your Story</div>
+    </div>
+    ${realStoriesHtml}
+  `;
+}
+
+function renderNotifications() {
+  const el = document.getElementById('notifList');
+  if (!notificationsData.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">💛</div>
+        <h4>No notifications yet</h4>
+        <p>Jab real users aapke post par like ya comment karenge, toh yahan dikhega.</p>
+      </div>
+    `;
+    return;
+  }
+  el.innerHTML = notificationsData.map(n => `
+    <div class="notif-item">
+      <div class="avatar">${n.user[0].toUpperCase()}</div>
+      <div class="notif-text"><b>${n.user}</b> ${n.text} <span>${n.time}</span></div>
+    </div>
+  `).join('');
+}
+
+function openNotifications() {
+  openPage('notifications');
+  document.getElementById('notifBtn').classList.add('active-notif');
+  renderNotifications();
+syncCloudUI();
+hydrateSavedMedia();
+syncCloudAccountsAndPresence();
+startCloudLiveSync();
+}
+
+function renderFeed() {
+  const feedEl = document.getElementById('feed');
+  const exploreEl = document.getElementById('explore');
+  const profileGridEl = document.getElementById('profileGrid');
+  document.getElementById('postCount').innerText = posts.length;
+
+  if (!posts.length) {
+    feedEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">✨</div>
+        <h4>No posts yet</h4>
+        <p>Sabhi fake accounts hata diye gaye hain. Apna pehla real post share karein!</p>
+        <button class="empty-btn" onclick="openUpload()">+ Create First Post</button>
+      </div>
+    `;
+    exploreEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <h4>Nothing to explore yet</h4>
+        <p>Real users ke posts yahan दिखाई देंगे।</p>
+      </div>
+    `;
+    profileGridEl.innerHTML = `
+      <div class="empty-state" style="padding:30px 20px">
+        <p>Aapne abhi tak koi post share nahi kiya hai.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const imagePosts = posts.filter(p => p.mediaType !== 'video');
+  if (!imagePosts.length) {
+    feedEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">✨</div>
+        <h4>No photo posts yet</h4>
+        <p>Photo upload karne par Home Post me dikhegi, aur 60s video upload karne par seedha Reels me add hogi.</p>
+        <button class="empty-btn" onclick="openUpload()">+ Create Post</button>
+      </div>
+    `;
+    exploreEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><h4>Nothing to explore yet</h4><p>Real users ke posts yahan dikhenge.</p></div>`;
+    profileGridEl.innerHTML = `<div class="empty-state" style="padding:30px 20px"><p>Aapne abhi tak koi photo post nahi ki hai.</p></div>`;
+    return;
+  }
+  feedEl.innerHTML = imagePosts.map((p) => {
+    const idx = posts.indexOf(p);
+    const cList = commentsStore[p.id] || [];
+    const statusText = formatLastActive(currentUser);
+    const dotHtml = (showActivityStatus && currentUser.online) ? `<span class="active-dot"></span>` : '';
+    return `
+      <article class="post">
+        <div class="posthead">
+          <div class="avatar-wrap">
+            <div class="avatar">${p.user[0].toUpperCase()}</div>
+            ${dotHtml}
+          </div>
+          <div>
+            <div class="username">${p.user}</div>
+            <div class="sub">${statusText ? statusText : 'GupShup Social'}</div>
+          </div>
+          <button class="dots">•••</button>
+        </div>
+        <div class="postimg" ondblclick="toggleLike(${idx}, true)">${p.mediaUrl ? `<img src="${p.mediaUrl}" alt="Post">` : p.emoji}</div>
+        <div class="post-actions">
+          <button class="${p.liked ? 'liked' : ''}" onclick="toggleLike(${idx})" aria-label="Like">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+          <button onclick="openComments('${p.id}')" aria-label="Comment">
+            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          </button>
+          <button onclick="openShare('${p.caption.replace(/'/g, "")}')" aria-label="Share">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+          <button class="save ${p.saved ? 'saved' : ''}" onclick="toggleSave(${idx})" aria-label="Save">
+            <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+        </div>
+        <div class="likes"><b>${p.likes} likes</b></div>
+        <div class="caption"><b>${p.user}</b>${p.caption}</div>
+        <div class="view-comments" onclick="openComments('${p.id}')">View all ${cList.length} comments</div>
+      </article>
+    `;
+  }).join('');
+
+  const gridHtml = `<div class="grid">` + imagePosts.map(p => `<div class="tile">${p.mediaUrl ? `<img src="${p.mediaUrl}" alt="Tile" style="width:100%;height:100%;object-fit:cover">` : p.emoji}</div>`).join('') + `</div>`;
+  exploreEl.innerHTML = gridHtml;
+  profileGridEl.innerHTML = gridHtml;
+}
+
+function toggleLike(idx, onlyLike = false) {
+  if (onlyLike && posts[idx].liked) return;
+  posts[idx].liked = !posts[idx].liked;
+  posts[idx].likes += posts[idx].liked ? 1 : -1;
+  renderFeed();
+  const cfg = loadCloudConfig();
+  if (cfg.dbUrl && posts[idx] && posts[idx].id) {
+    fetch(`${cfg.dbUrl}/gupshup_social/items/${posts[idx].id}/likes.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(posts[idx].likes)
+    }).catch(() => {});
+  }
+}
+
+function toggleSave(idx) {
+  posts[idx].saved = !posts[idx].saved;
+  renderFeed();
+}
+
+/* Comment Box */
+async function openComments(targetId) {
+  activeCommentTarget = targetId;
+  await syncCloudComments(targetId);
+  renderCommentsList();
+  document.getElementById('commentModal').classList.add('show');
+  setTimeout(() => document.getElementById('commentInput').focus(), 150);
+}
+
+function closeComments() {
+  document.getElementById('commentModal').classList.remove('show');
+}
+
+function renderCommentsList() {
+  const list = commentsStore[activeCommentTarget] || [];
+  const container = document.getElementById('commentsList');
+  if (!list.length) {
+    container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:30px 0;font-size:13px">No comments yet. Be the first to comment! ✨</div>`;
+    return;
+  }
+  container.innerHTML = list.map(c => `
+    <div class="comment-row">
+      <div class="avatar">${c.user[0].toUpperCase()}</div>
+      <div class="comment-body">
+        <div><b>${c.user}</b>${c.text}</div>
+        <div class="comment-time">${c.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function postComment() {
+  const inp = document.getElementById('commentInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  if (!commentsStore[activeCommentTarget]) commentsStore[activeCommentTarget] = [];
+  const commentEntry = { user: currentUser.handle, text, time: 'Just now', createdAt: Date.now() };
+  commentsStore[activeCommentTarget].push(commentEntry);
+  saveCloudComment(activeCommentTarget, commentEntry);
+  inp.value = '';
+  renderCommentsList();
+  renderFeed();
+  const listEl = document.getElementById('commentsList');
+  listEl.scrollTop = listEl.scrollHeight;
+}
+
+/* Share Sheet */
+function openShare(text) {
+  activeShareText = text || 'Check this out on GupShup Social ✨';
+  document.getElementById('shareSearch').value = '';
+  renderShareUsers('');
+  document.getElementById('shareModal').classList.add('show');
+}
+
+function closeShare() {
+  document.getElementById('shareModal').classList.remove('show');
+}
+
+function renderShareUsers(query) {
+  const area = document.getElementById('shareUsersArea');
+  const filtered = realUsers.filter(u => u.name.toLowerCase().includes(query.toLowerCase()));
+  if (!filtered.length) {
+    area.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px 10px 22px;font-size:12.5px">Abhi koi aur real GupShup user connected nahi hai.<br>Neeche diye gaye platforms se share karein 👇</div>`;
+    return;
+  }
+  area.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:6px 0 18px">` +
+    filtered.map(u => `
+      <div style="text-align:center;cursor:pointer" onclick="shareAction('Sent to ${u.name} 💛')">
+        <div class="avatar-wrap" style="margin:0 auto 6px">
+          <div class="avatar" style="width:54px;height:54px;font-size:18px">${u.name[0].toUpperCase()}</div>
+          ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
+        </div>
+        <div style="font-size:11.5px;color:var(--platinum)">${u.name}</div>
+        ${showActivityStatus ? `<div style="font-size:10px;color:${u.online ? 'var(--green)' : 'var(--muted)'}">${formatLastActive(u)}</div>` : ''}
+      </div>
+    `).join('') + `</div>`;
+}
+
+function shareAction(msg) {
+  closeShare();
+  showToast(msg);
+}
+
+function shareToWhatsApp() {
+  closeShare();
+  const url = `https://wa.me/?text=${encodeURIComponent(activeShareText + ' - GupShup Social')}`;
+  window.open(url, '_blank');
+}
+
+function nativeShare() {
+  closeShare();
+  if (navigator.share) {
+    navigator.share({ title: 'GupShup Social', text: activeShareText, url: window.location.href }).catch(() => {});
+  } else {
+    showToast('Share options opened! ✨');
+  }
+}
+
+function updateHeaderTitle(pageId) {
+  const titleEl = document.getElementById('headerTitle');
+  if (!titleEl) return;
+  if (pageId === 'home') {
+    titleEl.className = 'brand';
+    titleEl.innerHTML = 'GupShup<span>Social</span>';
+  } else {
+    titleEl.className = 'header-id';
+    titleEl.textContent = `@${currentUser.handle}`;
+  }
+}
+
+function openPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  updateHeaderTitle(id);
+  if (id !== 'notifications') {
+    document.getElementById('notifBtn').classList.remove('active-notif');
+  }
+  if (btn) {
+    document.querySelectorAll('.nav').forEach(n => n.classList.remove('active'));
+    btn.classList.add('active');
+  }
+}
+
+function openSettings() { openPage('settings'); }
+function openUpload() {
+  draftMedia = { type: 'emoji', value: document.getElementById('newEmoji').value || '💛', blob: null, duration: 0, fileName: '' };
+  setDraftPreview('', '');
+  document.getElementById('shareMediaBtn').innerText = 'Share Post';
+  document.getElementById('storageStatusText').innerText = 'Storage: IndexedDB Ready (Photo → Post, Video ≤60s → Reels)';
+  document.getElementById('uploadModal').classList.add('show');
+}
+function closeUpload() {
+  stopLiveCamera();
+  document.getElementById('uploadModal').classList.remove('show');
+}
+
+async function createPost() {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl && !cfg.uploadEndpoint) {
+    showToast('Pehle Settings → Cloud Storage me Firebase/API URL set karein ☁️');
+    openCloudConfigModal();
+    return;
+  }
+
+  const emoji = document.getElementById('newEmoji').value || '💛';
+  const caption = document.getElementById('newCaption').value || 'New post on GupShup Social!';
+  const id = 'post_' + Date.now();
+  const isVideo = draftMedia.type === 'video' && draftMedia.blob;
+  const isImage = draftMedia.type === 'image' && draftMedia.blob;
+  const mediaType = isVideo ? 'video' : (isImage ? 'image' : 'emoji');
+
+  const btn = document.getElementById('shareMediaBtn');
+  const prevLabel = btn.innerText;
+  btn.disabled = true;
+  btn.innerText = 'Uploading to Cloud...';
+
+  let mediaUrl = '';
+  try {
+    if (isVideo || isImage) {
+      mediaUrl = await uploadBlobToCloud(draftMedia.blob, isVideo ? 'reels' : 'posts', draftMedia.fileName);
+      if (!mediaUrl) throw new Error('No cloud URL returned');
+    }
+
+    const record = {
+      id,
+      user: currentUser.handle,
+      mediaType,
+      emoji,
+      mediaUrl,
+      duration: draftMedia.duration || 0,
+      likes: 0,
+      caption,
+      createdAt: Date.now()
+    };
+
+    await saveRecordToCloudDB(record);
+    commentsStore[id] = [];
+    posts.unshift({ ...record, liked: false, saved: false });
+
+    document.getElementById('newCaption').value = '';
+    document.getElementById('mediaFileInput').value = '';
+    closeUpload();
+
+    if (isVideo) {
+      renderDynamicReels();
+      const reelNav = document.querySelectorAll('.nav')[1];
+      openPage('reel', reelNav);
+      showToast('Video Cloud Reels me add ho gayi 🎬');
+    } else {
+      renderFeed();
+      openPage('home', document.querySelector('.nav'));
+      showToast('Photo Cloud Post me share ho gayi ☁️');
+    }
+  } catch (err) {
+    showToast('Cloud upload failed: DB/Storage rules ya URL check karein');
+  } finally {
+    btn.disabled = false;
+    btn.innerText = prevLabel;
+  }
+}
+
+function renderChats(list = realUsers) {
+  const el = document.getElementById('chatlist');
+  if (!list.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">💬</div>
+        <h4>No messages yet</h4>
+        <p>Sabhi fake chats hata di gayi hain. Jab real users judenge, toh unka <b>Green Active Dot</b> aur <b>Last Active Time</b> yahan dikhega.</p>
+      </div>
+    `;
+    return;
+  }
+  el.innerHTML = list.map((u, i) => {
+    const statusStr = formatLastActive(u);
+    return `
+      <div class="chatrow" onclick="openChat(${i})">
+        <div class="avatar-wrap">
+          <div class="avatar">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : u.name[0].toUpperCase()}</div>
+          ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
+        </div>
+        <div>
+          <div class="username">${u.name}</div>
+          ${statusStr ? `<div class="sub ${u.online ? 'status-online' : 'status-lastseen'}">${statusStr}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterChats(q) {
+  renderChats(realUsers.filter(u => u.name.toLowerCase().includes(q.toLowerCase())));
+}
+
+function searchExplore(q) {
+  if (!posts.length) return;
+  const filtered = posts.filter(p => p.user.toLowerCase().includes(q.toLowerCase()) || p.caption.toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('explore').innerHTML = `<div class="grid">` + filtered.map(p => `<div class="tile">${p.emoji}</div>`).join('') + `</div>`;
+}
+
+function openChat(i) {
+  const u = realUsers[i];
+  if (!u) return;
+  document.getElementById('chatUser').innerText = u.name;
+  document.getElementById('chatHeaderAvatar').innerText = u.name[0].toUpperCase();
+  document.getElementById('chatHeaderDot').style.display = (showActivityStatus && u.online) ? 'block' : 'none';
+  document.getElementById('chatUserStatus').innerText = formatLastActive(u);
+  document.getElementById('chatUserStatus').style.color = u.online ? 'var(--green)' : 'var(--muted)';
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('chatView').classList.add('show');
+}
+
+function closeChat() { document.getElementById('chatView').classList.remove('show'); }
+
+function sendMsg() {
+  const inp = document.getElementById('msgInput');
+  if (!inp.value.trim()) return;
+  document.getElementById('chatMessages').innerHTML += `<div class="bubble me">${inp.value}</div>`;
+  inp.value = '';
+}
+
+function syncProfileUI() {
+  const initial = (currentUser.name || 'G')[0].toUpperCase();
+  document.getElementById('profileName').innerText = currentUser.name;
+  document.getElementById('profileUserId').innerText = 'ID: ' + currentUser.userId;
+  document.getElementById('profileHandle').innerText = '@' + currentUser.handle;
+  document.getElementById('reelUser').innerText = '@' + currentUser.handle;
+  renderAvatarContent(document.getElementById('profilePic'), currentUser.avatar, currentUser.name);
+  renderAvatarContent(document.getElementById('bottomAvatar'), currentUser.avatar, currentUser.name);
+  renderAvatarContent(document.getElementById('commentUserAvatar'), currentUser.avatar, currentUser.name);
+  const activePage = document.querySelector('.page.active');
+  updateHeaderTitle(activePage ? activePage.id : 'home');
+  const bioEl = document.querySelector('#profile .bio');
+  if (bioEl) {
+    bioEl.innerHTML = `
+      <b id="profileName">${currentUser.name}</b>
+      <span class="id-badge" id="profileUserId">ID: ${currentUser.userId}</span> <span class="privacy-pill ${accountPrivacy === 'private' ? 'private' : ''}">${accountPrivacy === 'private' ? '🔒 Private' : '🌐 Public'}</span>
+      <span id="profileStatusTag" style="font-size:11.5px;color:var(--green);font-weight:600;display:${showActivityStatus ? 'inline' : 'none'}">• ${formatLastActive(currentUser)}</span><br>
+      <span style="color:var(--muted)" id="profileHandle">@${currentUser.handle}</span><br>
+      ${currentUser.bio || 'Welcome to GupShup Social ✨'}
+    `;
+  }
+}
+
+function normalizeId(val) {
+  return (val || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '_').replace(/^_+|_+$/g, '');
+}
+
+function isUserIdTaken(candidateId, ignoreCurrent = false) {
+  const accounts = loadAccounts();
+  return accounts.some(a => {
+    if (ignoreCurrent && a.userId.toLowerCase() === currentUser.userId.toLowerCase()) return false;
+    return a.userId.toLowerCase() === candidateId.toLowerCase();
+  });
+}
+
+function validateUserIdInput() {
+  const raw = document.getElementById('accIdInput').value;
+  const clean = normalizeId(raw);
+  const statusEl = document.getElementById('idStatusText');
+  if (!clean || clean.length < 3) {
+    statusEl.className = 'id-status taken';
+    statusEl.innerText = 'Kam se kam 3 characters ki Unique User ID likhein.';
+    return false;
+  }
+  const taken = isUserIdTaken(clean, accountModalMode === 'edit');
+  if (taken) {
+    statusEl.className = 'id-status taken';
+    statusEl.innerText = `❌ @${clean} pehle se bani hui hai. Koi aur ID chunein.`;
+    return false;
+  }
+  statusEl.className = 'id-status available';
+  statusEl.innerText = `✅ @${clean} available hai!`;
+  return true;
+}
+
+function fillSuggestedId() {
+  const nameVal = document.getElementById('accNameInput').value || currentUser.name;
+  document.getElementById('accIdInput').value = generateUniqueId(nameVal);
+  validateUserIdInput();
+}
+
+function renderSavedAccountsList() {
+  const accounts = loadAccounts();
+  const el = document.getElementById('savedAccountsList');
+  el.innerHTML = accounts.map(acc => `
+    <div class="account-chip ${acc.userId === currentUser.userId ? 'active' : ''}" onclick="switchAccount('${acc.userId}')">
+      <div>
+        <strong>${acc.name}</strong>
+        <small>@${acc.userId} ${acc.userId === currentUser.userId ? '• Current' : ''}</small>
+      </div>
+      <span style="color:${acc.userId === currentUser.userId ? 'var(--gold-bright)' : 'var(--muted)'};font-size:12px">
+        ${acc.userId === currentUser.userId ? 'Active' : 'Switch ›'}
+      </span>
+    </div>
+  `).join('');
+}
+
+function switchAccount(targetId) {
+  const accounts = loadAccounts();
+  const target = accounts.find(a => a.userId === targetId);
+  if (!target) return;
+  // Mark previous active account as offline with timestamp
+  accounts.forEach(a => {
+    if (a.userId === currentUser.userId) {
+      a.online = false;
+      a.lastActiveAt = Date.now();
+    }
+    if (a.userId === targetId) {
+      a.online = true;
+      a.lastActiveAt = Date.now();
+    }
+  });
+  saveAccounts(accounts);
+  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, target.userId);
+  currentUser.userId = target.userId;
+  currentUser.handle = target.userId;
+  currentUser.name = target.name;
+  currentUser.bio = target.bio || 'Welcome to GupShup Social ✨';
+  currentUser.avatar = target.avatar || '';
+  currentUser.online = true;
+  currentUser.lastActiveAt = Date.now();
+
+  
+const THEME_PRESETS = [
+  { id: 'gold', name: 'Champagne Gold & Velvet', colors: ['#ffd27d', '#e14b7b', '#17131d'] },
+  { id: 'emerald', name: 'Emerald Green & Gold', colors: ['#10b981', '#d4af37', '#0e1e18'] },
+  { id: 'obsidian', name: 'Obsidian Matte & Gold', colors: ['#e5c158', '#4b5563', '#111318'] },
+  { id: 'rosegold', name: 'Rose Gold & Wine', colors: ['#fb7185', '#f4a29c', '#1f1017'] },
+  { id: 'tiranga', name: 'Tiranga Luxe', colors: ['#ff9933', '#ffffff', '#138808'] }
+];
+
+let currentTheme = localStorage.getItem('gupshup_theme_v1') || 'gold';
+let accountPrivacy = localStorage.getItem('gupshup_privacy_v1') || 'public';
+
+function applyTheme(themeId) {
+  const preset = THEME_PRESETS.find(t => t.id === themeId) || THEME_PRESETS[0];
+  currentTheme = preset.id;
+  localStorage.setItem('gupshup_theme_v1', currentTheme);
+  document.body.className = 'theme-' + currentTheme;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', preset.colors[2] || '#0d0b10');
+  const lbl = document.getElementById('settingsThemeLabel');
+  if (lbl) lbl.textContent = preset.name + ' ›';
+  renderThemeGrid();
+}
+
+function openThemeModal() {
+  renderThemeGrid();
+  document.getElementById('themeModal').classList.add('show');
+}
+function closeThemeModal() {
+  document.getElementById('themeModal').classList.remove('show');
+}
+function renderThemeGrid() {
+  const el = document.getElementById('themeGrid');
+  if (!el) return;
+  el.innerHTML = THEME_PRESETS.map(t => `
+    <div class="theme-card ${t.id === currentTheme ? 'active' : ''}" onclick="selectTheme('${t.id}')">
+      <div>
+        <strong>${t.name}</strong>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${t.id === currentTheme ? 'Currently Applied' : 'Tap to apply'}</div>
+      </div>
+      <div class="theme-swatches">
+        ${t.colors.map(c => `<span class="swatch" style="background:${c}"></span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+function selectTheme(themeId) {
+  applyTheme(themeId);
+  closeThemeModal();
+  const preset = THEME_PRESETS.find(t => t.id === themeId);
+  showToast(`Theme applied: ${preset ? preset.name : themeId} ✨`);
+}
+
+function openPrivacyModal() {
+  syncPrivacyUI();
+  document.getElementById('privacyModal').classList.add('show');
+}
+function closePrivacyModal() {
+  document.getElementById('privacyModal').classList.remove('show');
+}
+function setAccountPrivacy(mode) {
+  accountPrivacy = mode === 'private' ? 'private' : 'public';
+  localStorage.setItem('gupshup_privacy_v1', accountPrivacy);
+  syncPrivacyUI();
+  syncProfileUI();
+  closePrivacyModal();
+  showToast(accountPrivacy === 'private' ? 'Account set to Private 🔒' : 'Account set to Public 🌐');
+}
+function syncPrivacyUI() {
+  const isPrivate = accountPrivacy === 'private';
+  const lbl = document.getElementById('settingsPrivacyLabel');
+  if (lbl) lbl.textContent = (isPrivate ? 'Private' : 'Public') + ' ›';
+  const optPub = document.getElementById('optPublic');
+  const optPriv = document.getElementById('optPrivate');
+  const chkPub = document.getElementById('checkPublic');
+  const chkPriv = document.getElementById('checkPrivate');
+  if (optPub) optPub.classList.toggle('active', !isPrivate);
+  if (optPriv) optPriv.classList.toggle('active', isPrivate);
+  if (chkPub) chkPub.textContent = !isPrivate ? '✓' : '';
+  if (chkPriv) chkPriv.textContent = isPrivate ? '✓' : '';
+}
+
+applyTheme(currentTheme);
+syncPrivacyUI();
+syncRealUsersFromRegistry();
+  syncProfileUI();
+  updateActivityUI();
+  closeAccountModal();
+  showToast(`Switched to @${currentUser.userId} ✨`);
+}
+
+function openAccountModal(mode = 'edit') {
+  accountModalMode = mode;
+  document.getElementById('accountModalTitle').innerText =
+    mode === 'create' ? 'Create New Account / Switch ID' : 'Edit Profile & Unique ID';
+  renderSavedAccountsList();
+  if (mode === 'create') {
+    draftAvatarDataUrl = '';
+    document.getElementById('accNameInput').value = '';
+    document.getElementById('accIdInput').value = generateUniqueId('gupshup');
+    document.getElementById('accBioInput').value = 'Welcome to GupShup Social ✨';
+  } else {
+    draftAvatarDataUrl = currentUser.avatar || '';
+    document.getElementById('accNameInput').value = currentUser.name;
+    document.getElementById('accIdInput').value = currentUser.userId;
+    document.getElementById('accBioInput').value = currentUser.bio || '';
+  }
+  renderAvatarContent(document.getElementById('accPicPreview'), draftAvatarDataUrl, document.getElementById('accNameInput').value || 'G');
+  validateUserIdInput();
+  document.getElementById('accountModal').classList.add('show');
+}
+
+function closeAccountModal() {
+  document.getElementById('accountModal').classList.remove('show');
+}
+
+function saveAccountProfile() {
+  const nameVal = (document.getElementById('accNameInput').value || '').trim();
+  const cleanId = normalizeId(document.getElementById('accIdInput').value);
+  const bioVal = (document.getElementById('accBioInput').value || '').trim() || 'Welcome to GupShup Social ✨';
+
+  if (!nameVal) {
+    showToast('Please enter a name');
+    return;
+  }
+  if (!validateUserIdInput()) return;
+
+  const accounts = loadAccounts();
+  if (accountModalMode === 'create') {
+    accounts.forEach(a => {
+      if (a.userId === currentUser.userId) {
+        a.online = false;
+        a.lastActiveAt = Date.now();
+      }
+    });
+    accounts.push({
+      userId: cleanId,
+      name: nameVal,
+      bio: bioVal,
+      avatar: draftAvatarDataUrl || '',
+      online: true,
+      lastActiveAt: Date.now()
+    });
+  } else {
+    const idx = accounts.findIndex(a => a.userId === currentUser.userId);
+    if (idx >= 0) {
+      accounts[idx] = {
+        ...accounts[idx],
+        userId: cleanId,
+        name: nameVal,
+        bio: bioVal,
+        online: true,
+        lastActiveAt: Date.now()
+      };
+    }
+  }
+
+  saveAccounts(accounts);
+  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, cleanId);
+  currentUser.userId = cleanId;
+  currentUser.handle = cleanId;
+  currentUser.name = nameVal;
+  currentUser.bio = bioVal;
+  currentUser.avatar = draftAvatarDataUrl || '';
+  currentUser.online = true;
+  currentUser.lastActiveAt = Date.now();
+
+  
+const THEME_PRESETS = [
+  { id: 'gold', name: 'Champagne Gold & Velvet', colors: ['#ffd27d', '#e14b7b', '#17131d'] },
+  { id: 'emerald', name: 'Emerald Green & Gold', colors: ['#10b981', '#d4af37', '#0e1e18'] },
+  { id: 'obsidian', name: 'Obsidian Matte & Gold', colors: ['#e5c158', '#4b5563', '#111318'] },
+  { id: 'rosegold', name: 'Rose Gold & Wine', colors: ['#fb7185', '#f4a29c', '#1f1017'] },
+  { id: 'tiranga', name: 'Tiranga Luxe', colors: ['#ff9933', '#ffffff', '#138808'] }
+];
+
+let currentTheme = localStorage.getItem('gupshup_theme_v1') || 'gold';
+let accountPrivacy = localStorage.getItem('gupshup_privacy_v1') || 'public';
+
+function applyTheme(themeId) {
+  const preset = THEME_PRESETS.find(t => t.id === themeId) || THEME_PRESETS[0];
+  currentTheme = preset.id;
+  localStorage.setItem('gupshup_theme_v1', currentTheme);
+  document.body.className = 'theme-' + currentTheme;
+  const lbl = document.getElementById('settingsThemeLabel');
+  if (lbl) lbl.textContent = preset.name + ' ›';
+  renderThemeGrid();
+}
+
+function openThemeModal() {
+  renderThemeGrid();
+  document.getElementById('themeModal').classList.add('show');
+}
+function closeThemeModal() {
+  document.getElementById('themeModal').classList.remove('show');
+}
+function renderThemeGrid() {
+  const el = document.getElementById('themeGrid');
+  if (!el) return;
+  el.innerHTML = THEME_PRESETS.map(t => `
+    <div class="theme-card ${t.id === currentTheme ? 'active' : ''}" onclick="selectTheme('${t.id}')">
+      <div>
+        <strong>${t.name}</strong>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${t.id === currentTheme ? 'Currently Applied' : 'Tap to apply'}</div>
+      </div>
+      <div class="theme-swatches">
+        ${t.colors.map(c => `<span class="swatch" style="background:${c}"></span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+function selectTheme(themeId) {
+  applyTheme(themeId);
+  closeThemeModal();
+  const preset = THEME_PRESETS.find(t => t.id === themeId);
+  showToast(`Theme applied: ${preset ? preset.name : themeId} ✨`);
+}
+
+function openPrivacyModal() {
+  syncPrivacyUI();
+  document.getElementById('privacyModal').classList.add('show');
+}
+function closePrivacyModal() {
+  document.getElementById('privacyModal').classList.remove('show');
+}
+function setAccountPrivacy(mode) {
+  accountPrivacy = mode === 'private' ? 'private' : 'public';
+  localStorage.setItem('gupshup_privacy_v1', accountPrivacy);
+  syncPrivacyUI();
+  syncProfileUI();
+  closePrivacyModal();
+  showToast(accountPrivacy === 'private' ? 'Account set to Private 🔒' : 'Account set to Public 🌐');
+}
+function syncPrivacyUI() {
+  const isPrivate = accountPrivacy === 'private';
+  const lbl = document.getElementById('settingsPrivacyLabel');
+  if (lbl) lbl.textContent = (isPrivate ? 'Private' : 'Public') + ' ›';
+  const optPub = document.getElementById('optPublic');
+  const optPriv = document.getElementById('optPrivate');
+  const chkPub = document.getElementById('checkPublic');
+  const chkPriv = document.getElementById('checkPrivate');
+  if (optPub) optPub.classList.toggle('active', !isPrivate);
+  if (optPriv) optPriv.classList.toggle('active', isPrivate);
+  if (chkPub) chkPub.textContent = !isPrivate ? '✓' : '';
+  if (chkPriv) chkPriv.textContent = isPrivate ? '✓' : '';
+}
+
+applyTheme(currentTheme);
+syncPrivacyUI();
+syncRealUsersFromRegistry();
+  syncProfileUI();
+  updateActivityUI();
+  closeAccountModal();
+  showToast(`Account ready: @${cleanId} ✅`);
+}
+
+function editProfile() {
+  openAccountModal('edit');
+}
+
+// Refresh "Active Xm ago" timestamps every 30 seconds
+setInterval(() => {
+  if (showActivityStatus) updateActivityUI();
+}, 30000);
+
+
+const THEME_PRESETS = [
+  { id: 'gold', name: 'Champagne Gold & Velvet', colors: ['#ffd27d', '#e14b7b', '#17131d'] },
+  { id: 'emerald', name: 'Emerald Green & Gold', colors: ['#10b981', '#d4af37', '#0e1e18'] },
+  { id: 'obsidian', name: 'Obsidian Matte & Gold', colors: ['#e5c158', '#4b5563', '#111318'] },
+  { id: 'rosegold', name: 'Rose Gold & Wine', colors: ['#fb7185', '#f4a29c', '#1f1017'] },
+  { id: 'tiranga', name: 'Tiranga Luxe', colors: ['#ff9933', '#ffffff', '#138808'] }
+];
+
+let currentTheme = localStorage.getItem('gupshup_theme_v1') || 'gold';
+let accountPrivacy = localStorage.getItem('gupshup_privacy_v1') || 'public';
+
+function applyTheme(themeId) {
+  const preset = THEME_PRESETS.find(t => t.id === themeId) || THEME_PRESETS[0];
+  currentTheme = preset.id;
+  localStorage.setItem('gupshup_theme_v1', currentTheme);
+  document.body.className = 'theme-' + currentTheme;
+  const lbl = document.getElementById('settingsThemeLabel');
+  if (lbl) lbl.textContent = preset.name + ' ›';
+  renderThemeGrid();
+}
+
+function openThemeModal() {
+  renderThemeGrid();
+  document.getElementById('themeModal').classList.add('show');
+}
+function closeThemeModal() {
+  document.getElementById('themeModal').classList.remove('show');
+}
+function renderThemeGrid() {
+  const el = document.getElementById('themeGrid');
+  if (!el) return;
+  el.innerHTML = THEME_PRESETS.map(t => `
+    <div class="theme-card ${t.id === currentTheme ? 'active' : ''}" onclick="selectTheme('${t.id}')">
+      <div>
+        <strong>${t.name}</strong>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${t.id === currentTheme ? 'Currently Applied' : 'Tap to apply'}</div>
+      </div>
+      <div class="theme-swatches">
+        ${t.colors.map(c => `<span class="swatch" style="background:${c}"></span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+function selectTheme(themeId) {
+  applyTheme(themeId);
+  closeThemeModal();
+  const preset = THEME_PRESETS.find(t => t.id === themeId);
+  showToast(`Theme applied: ${preset ? preset.name : themeId} ✨`);
+}
+
+function openPrivacyModal() {
+  syncPrivacyUI();
+  document.getElementById('privacyModal').classList.add('show');
+}
+function closePrivacyModal() {
+  document.getElementById('privacyModal').classList.remove('show');
+}
+function setAccountPrivacy(mode) {
+  accountPrivacy = mode === 'private' ? 'private' : 'public';
+  localStorage.setItem('gupshup_privacy_v1', accountPrivacy);
+  syncPrivacyUI();
+  syncProfileUI();
+  closePrivacyModal();
+  showToast(accountPrivacy === 'private' ? 'Account set to Private 🔒' : 'Account set to Public 🌐');
+}
+function syncPrivacyUI() {
+  const isPrivate = accountPrivacy === 'private';
+  const lbl = document.getElementById('settingsPrivacyLabel');
+  if (lbl) lbl.textContent = (isPrivate ? 'Private' : 'Public') + ' ›';
+  const optPub = document.getElementById('optPublic');
+  const optPriv = document.getElementById('optPrivate');
+  const chkPub = document.getElementById('checkPublic');
+  const chkPriv = document.getElementById('checkPrivate');
+  if (optPub) optPub.classList.toggle('active', !isPrivate);
+  if (optPriv) optPriv.classList.toggle('active', isPrivate);
+  if (chkPub) chkPub.textContent = !isPrivate ? '✓' : '';
+  if (chkPriv) chkPriv.textContent = isPrivate ? '✓' : '';
+}
+
+applyTheme(currentTheme);
+syncPrivacyUI();
+syncRealUsersFromRegistry();
+syncProfileUI();
+updateActivityUI();
+renderNotifications();
+syncCloudUI();
+hydrateSavedMedia();
+syncCloudAccountsAndPresence();
+startCloudLiveSync();
+</script>
+</body>
+</html>

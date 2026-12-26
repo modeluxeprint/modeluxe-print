@@ -2943,10 +2943,12 @@ async function hydrateSavedMedia() {
 
 function startCloudLiveSync() {
   if (cloudSyncTimer) clearInterval(cloudSyncTimer);
-  cloudSyncTimer = setInterval(() => {
+  cloudSyncTimer = setInterval(async () => {
+    await gsSyncFollowsFromFirebase();
+    syncProfileUI();
     hydrateSavedMedia();
     syncCloudAccountsAndPresence();
-  }, 15000);
+  }, 5000);
 }
 
 let activeCommentTarget = 'reel_1';
@@ -3418,23 +3420,24 @@ function renderChats(list = realUsers) {
     `;
     return;
   }
-  el.innerHTML = list.map((u, i) => {
+  el.innerHTML = list.map((u) => {
     const statusStr = formatLastActive(u);
+    const safeId = String(u.userId || '').replace(/'/g, '');
     return `
-      <div class="chatrow" onclick="openChat(${i})">
+      <div class="chatrow" onclick="openSearchedUser('${safeId}')">
         <div class="avatar-wrap">
           <div class="avatar">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : u.name[0].toUpperCase()}</div>
           ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
         </div>
-        <div>
+        <div style="flex:1;min-width:0">
           <div class="username">${u.name}</div>
+          <div class="sub" style="color:var(--muted)">@${safeId}</div>
           ${statusStr ? `<div class="sub ${u.online ? 'status-online' : 'status-lastseen'}">${statusStr}</div>` : ''}
         </div>
       </div>
     `;
   }).join('');
 }
-
 function filterChats(q) {
   renderChats(realUsers.filter(u => u.name.toLowerCase().includes(q.toLowerCase())));
 }
@@ -3524,9 +3527,13 @@ async function gsSyncFollowsFromFirebase() {
     if (!res.ok) return;
     const data = await res.json();
     gsLiveAllFollowsMap = (data && typeof data === 'object') ? data : {};
-    const mine = gsLiveAllFollowsMap[currentUser.userId] || {};
+    const meKey = gsCanonId(currentUser.userId);
+    const mine = {
+      ...(gsLiveAllFollowsMap[currentUser.userId] || {}),
+      ...(gsLiveAllFollowsMap[meKey] || {})
+    };
     gsLiveFollowingSet = new Set(
-      Object.keys(mine).filter(k => Boolean(mine[k])).map(k => String(k).toLowerCase())
+      Object.keys(mine).filter(k => Boolean(mine[k])).map(k => gsCanonId(k))
     );
   } catch {}
 }
@@ -3536,18 +3543,20 @@ function loadFollowingSet() {
 }
 
 async function saveFollowingSet(set) {
-  gsLiveFollowingSet = new Set(Array.from(set).map(x => String(x).toLowerCase()));
+  gsLiveFollowingSet = new Set(Array.from(set).map(x => gsCanonId(x)).filter(Boolean));
   const dbUrl = gsGetDbBaseUrl();
-  if (!dbUrl || !currentUser.userId) return;
+  const meKey = gsCanonId(currentUser.userId);
+  if (!dbUrl || !meKey) return;
   const payload = {};
   gsLiveFollowingSet.forEach(uid => { payload[uid] = true; });
   try {
-    await fetch(`${dbUrl}/gupshup_social/follows/${encodeURIComponent(currentUser.userId)}.json`, {
+    await fetch(`${dbUrl}/gupshup_social/follows/${encodeURIComponent(meKey)}.json`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     await gsSyncFollowsFromFirebase();
+    syncProfileUI();
   } catch {}
 }
 
@@ -3705,8 +3714,11 @@ function openSearchedUser(userId) {
 let activeChatPeerId = '';
 let chatPollTimer = null;
 
+function gsCanonId(uid) {
+  return String(uid || '').trim().toLowerCase().replace(/^@+/, '');
+}
 function getChatThreadId(uidA, uidB) {
-  return [String(uidA || '').toLowerCase(), String(uidB || '').toLowerCase()].sort().join('__');
+  return [gsCanonId(uidA), gsCanonId(uidB)].sort().join('__');
 }
 
 function renderChatMessagesList(list) {
@@ -3718,7 +3730,7 @@ function renderChatMessagesList(list) {
     return;
   }
   box.innerHTML = msgs.map(m => {
-    const isMe = m.senderId === currentUser.userId;
+    const isMe = gsCanonId(m.senderId) === gsCanonId(currentUser.userId);
     const safeText = String(m.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     return `<div class="bubble ${isMe ? 'me' : ''}">${safeText}</div>`;
   }).join('');
@@ -3784,8 +3796,8 @@ async function sendMsg() {
   }
   const msgObj = {
     id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    senderId: currentUser.userId,
-    receiverId: activeChatPeerId,
+    senderId: gsCanonId(currentUser.userId),
+    receiverId: gsCanonId(activeChatPeerId),
     text,
     createdAt: Date.now()
   };
@@ -3823,6 +3835,14 @@ function syncProfileUI() {
   renderAvatarContent(document.getElementById('profilePic'), currentUser.avatar, currentUser.name);
   renderAvatarContent(document.getElementById('bottomAvatar'), currentUser.avatar, currentUser.name);
   renderAvatarContent(document.getElementById('commentUserAvatar'), currentUser.avatar, currentUser.name);
+
+  const myCounts = getUserSocialCounts(currentUser.userId);
+  const statEls = document.querySelectorAll('#profile .stats > div > b');
+  if (statEls.length >= 3) {
+    statEls[1].innerText = String(myCounts.followersCount);
+    statEls[2].innerText = String(myCounts.followingCount);
+  }
+
   const activePage = document.querySelector('.page.active');
   updateHeaderTitle(activePage ? activePage.id : 'home');
   const bioEl = document.querySelector('#profile .bio');
@@ -3836,7 +3856,6 @@ function syncProfileUI() {
     `;
   }
 }
-
 function normalizeId(val) {
   return (val || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '_').replace(/^_+|_+$/g, '');
 }

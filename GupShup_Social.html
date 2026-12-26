@@ -1554,6 +1554,29 @@ body.theme-tiranga .switch input:checked + .slider {
   text-align: center;
 }
 
+
+.gs-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+.gs-auth-tab {
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.gs-auth-tab.active {
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+}
+
 </style>
 </head>
 <body class="theme-gold">
@@ -1762,10 +1785,25 @@ body.theme-tiranga .switch input:checked + .slider {
           </div>
         </div>
 
-        <div class="gs-field-label">Email</div>
-        <div class="gs-input-wrap">
-          <span style="color:var(--muted)">✉</span>
-          <input id="authEmailInput" type="email" placeholder="name@example.com" autocomplete="email">
+        <div class="gs-auth-tabs">
+          <button type="button" class="gs-auth-tab active" id="tabAuthEmail" onclick="gsSetAuthMethod('email')">Email OTP</button>
+          <button type="button" class="gs-auth-tab" id="tabAuthPhone" onclick="gsSetAuthMethod('phone')">Mobile OTP (StartMessaging)</button>
+        </div>
+
+        <div id="authPhoneWrap" style="display:none">
+          <div class="gs-field-label">Mobile Number (India +91)</div>
+          <div class="gs-input-wrap">
+            <span style="color:var(--gold-bright);font-weight:800">+91</span>
+            <input id="authPhoneInput" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" autocomplete="tel">
+          </div>
+        </div>
+
+        <div id="authEmailWrap">
+          <div class="gs-field-label">Email</div>
+          <div class="gs-input-wrap">
+            <span style="color:var(--muted)">✉</span>
+            <input id="authEmailInput" type="email" placeholder="name@example.com" autocomplete="email">
+          </div>
         </div>
 
         <div class="gs-field-label">Password</div>
@@ -2019,6 +2057,9 @@ body.theme-tiranga .switch input:checked + .slider {
     <input id="cfgFirebaseBucket" placeholder="Firebase Storage Bucket (xxx.appspot.com)">
     <input id="cfgUploadEndpoint" placeholder="Optional Media Upload API / Cloudinary URL">
     <input id="cfgUploadPreset" placeholder="Optional Upload Preset / Bearer Token">
+    <div style="font-size:12px;color:var(--gold-bright);font-weight:700;margin-top:10px">StartMessaging SMS OTP (Optional)</div>
+    <input id="cfgStartMsgEndpoint" placeholder="StartMessaging Send/Verify Proxy URL (optional)">
+    <input id="cfgStartMsgApiKey" placeholder="StartMessaging API Key (optional)">
     <button class="primary" onclick="saveCloudConfig()">Save Cloud Storage</button>
     <button class="secondary" style="margin-top:8px" onclick="clearCloudConfig()">Disconnect</button>
   </div>
@@ -3809,6 +3850,186 @@ function gsLogout() {
 })();
 
 gsOpenAuthGate(false);
+
+
+// StartMessaging SMS OTP Integration for GupShup Social
+const GS_SM_CFG_KEY = 'gupshup_startmsg_cfg_v1';
+let gsAuthMethod = 'email';
+let gsSmRequestId = '';
+
+const DEFAULT_STARTMSG_CONFIG = {
+  endpoint: 'https://modeluxe-otp.vaishumodeluxe.workers.dev/otp/send',
+  apiKey: ''
+};
+
+function loadStartMsgConfig() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(GS_SM_CFG_KEY) || 'null');
+    return { ...DEFAULT_STARTMSG_CONFIG, ...(saved || {}) };
+  } catch {
+    return { ...DEFAULT_STARTMSG_CONFIG };
+  }
+}
+
+(function hookStartMsgConfigModal() {
+  const origOpen = window.openCloudConfigModal;
+  const origSave = window.saveCloudConfig;
+  if (typeof origOpen === 'function') {
+    window.openCloudConfigModal = function() {
+      origOpen();
+      const sm = loadStartMsgConfig();
+      const ep = document.getElementById('cfgStartMsgEndpoint');
+      const ak = document.getElementById('cfgStartMsgApiKey');
+      if (ep) ep.value = sm.endpoint || '';
+      if (ak) ak.value = sm.apiKey || '';
+    };
+  }
+  if (typeof origSave === 'function') {
+    window.saveCloudConfig = function() {
+      const ep = (document.getElementById('cfgStartMsgEndpoint')?.value || '').trim().replace(/\/+$/, '');
+      const ak = (document.getElementById('cfgStartMsgApiKey')?.value || '').trim();
+      sessionStorage.setItem(GS_SM_CFG_KEY, JSON.stringify({ endpoint: ep, apiKey: ak }));
+      origSave();
+    };
+  }
+})();
+
+function gsSetAuthMethod(method) {
+  gsAuthMethod = method === 'phone' ? 'phone' : 'email';
+  document.getElementById('tabAuthEmail')?.classList.toggle('active', gsAuthMethod === 'email');
+  document.getElementById('tabAuthPhone')?.classList.toggle('active', gsAuthMethod === 'phone');
+  document.getElementById('authEmailWrap').style.display = gsAuthMethod === 'email' ? 'block' : 'none';
+  document.getElementById('authPhoneWrap').style.display = gsAuthMethod === 'phone' ? 'block' : 'none';
+  const passWrap = document.getElementById('authPassInput')?.closest('.gs-input-wrap');
+  const passLabel = passWrap?.previousElementSibling;
+  const forgotBtn = document.querySelector('.gs-link-btn');
+  if (passWrap) passWrap.style.display = gsAuthMethod === 'email' ? 'flex' : 'none';
+  if (passLabel) passLabel.style.display = gsAuthMethod === 'email' ? 'block' : 'none';
+  if (forgotBtn) forgotBtn.style.display = gsAuthMethod === 'email' ? 'inline-block' : 'none';
+  document.getElementById('authLoginErr').textContent = '';
+}
+
+async function gsSendStartMessagingOtp(phone10) {
+  const sm = loadStartMsgConfig();
+  const fullPhone = '91' + phone10;
+  const fallbackCode = String(Math.floor(100000 + Math.random() * 900000));
+
+  if (!sm.endpoint && !sm.apiKey) {
+    return { mode: 'demo', code: fallbackCode, requestId: 'demo_' + Date.now() };
+  }
+
+  const targetUrl = sm.endpoint || 'https://api.startmessaging.com/otp/send';
+  const headers = { 'Content-Type': 'application/json' };
+  if (sm.apiKey) headers['Authorization'] = `Bearer ${sm.apiKey}`;
+
+  const res = await fetch(targetUrl, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ phone: fullPhone, channel: 'sms', app: 'GupShup Social' })
+  });
+  if (!res.ok) {
+    throw new Error(`StartMessaging HTTP ${res.status}`);
+  }
+  const data = await res.json().catch(() => ({}));
+  return {
+    mode: 'live',
+    code: data.otp || '',
+    requestId: data.requestId || data.id || data.referenceId || ('sm_' + Date.now())
+  };
+}
+
+const origGsSendOtpFlow = window.gsSendOtpFlow;
+window.gsSendOtpFlow = async function(isReset = false) {
+  if (gsAuthMethod !== 'phone') {
+    return origGsSendOtpFlow(isReset);
+  }
+  const phoneRaw = (document.getElementById('authPhoneInput')?.value || '').replace(/[^0-9]/g, '');
+  const name = (document.getElementById('authNameInput')?.value || '').trim();
+  const errEl = document.getElementById('authLoginErr');
+
+  if (phoneRaw.length !== 10) {
+    errEl.textContent = '10-digit mobile number enter karein.';
+    return;
+  }
+
+  const btn = document.getElementById('authSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending OTP...'; }
+  errEl.textContent = '';
+
+  try {
+    const result = await gsSendStartMessagingOtp(phoneRaw);
+    gsSmRequestId = result.requestId;
+    gsPendingAuth = {
+      email: `+91${phoneRaw}`,
+      name: name || `User_${phoneRaw.slice(-4)}`,
+      pass: 'startmessaging_otp',
+      code: result.code || '',
+      isSignup: gsPendingAuth.isSignup,
+      isReset
+    };
+    document.getElementById('otpEmailDisplay').textContent = `+91 ${phoneRaw}`;
+    document.getElementById('otpHeading').textContent = 'Check your SMS';
+    const hint = document.getElementById('otpDemoHint');
+    if (hint) {
+      hint.textContent = result.mode === 'live'
+        ? `StartMessaging OTP sent (Ref: ${result.requestId})`
+        : `Demo SMS OTP (Configure StartMessaging in Settings): ${result.code}`;
+    }
+    document.getElementById('otpErrText').textContent = '';
+    gsShowAuthStep('authStepOtp');
+    gsBindOtpInputs();
+    gsStartOtpCountdown(30);
+  } catch (err) {
+    errEl.textContent = `StartMessaging OTP failed: ${err.message || 'Check API/proxy URL'}`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Log in'; }
+  }
+};
+
+const origGsVerifyOtpCode = window.gsVerifyOtpCode;
+window.gsVerifyOtpCode = async function() {
+  if (gsAuthMethod !== 'phone' || !gsSmRequestId || gsSmRequestId.startsWith('demo_')) {
+    return origGsVerifyOtpCode();
+  }
+  const sm = loadStartMsgConfig();
+  const boxes = Array.from(document.querySelectorAll('#gsOtpRow .gs-otp-box'));
+  const entered = boxes.map(b => b.value).join('');
+  const errEl = document.getElementById('otpErrText');
+  if (entered.length < 6) {
+    errEl.textContent = 'Poora 6-digit SMS OTP enter karein.';
+    return;
+  }
+  gsShowAuthStep('authStepChecking');
+  try {
+    const verifyUrl = sm.endpoint
+      ? sm.endpoint.replace(/\/send$/, '/verify')
+      : 'https://api.startmessaging.com/otp/verify';
+    const headers = { 'Content-Type': 'application/json' };
+    if (sm.apiKey) headers['Authorization'] = `Bearer ${sm.apiKey}`;
+    const res = await fetch(verifyUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ requestId: gsSmRequestId, otp: entered })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.verified === false) {
+      throw new Error(data.message || 'Invalid OTP');
+    }
+    const users = gsLoadAuthUsers();
+    users[gsPendingAuth.email] = {
+      email: gsPendingAuth.email,
+      name: gsPendingAuth.name,
+      pass: gsPendingAuth.pass,
+      verifiedAt: Date.now()
+    };
+    gsSaveAuthUsers(users);
+    gsShowAuthStep('authStepVerified');
+  } catch (err) {
+    gsShowAuthStep('authStepOtp');
+    boxes.forEach(b => b.classList.add('err'));
+    errEl.textContent = "Let's try again — SMS OTP verify nahi hua.";
+  }
+};
 
 </script>
 </body>

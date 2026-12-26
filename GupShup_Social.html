@@ -2803,7 +2803,7 @@ function renderDynamicReels() {
   `;
   const userReels = videoPosts.map(v => `
     <article class="reel">
-      <video src="${v.mediaUrl}" autoplay loop playsinline controls></video>
+      <video class="reel-video" src="${v.mediaUrl}" autoplay loop muted playsinline></video>
       <div class="reelinfo">
         <span class="reel-badge">Reel • ${v.duration || 0}s</span>
         <strong>@${v.user}</strong>
@@ -2835,11 +2835,11 @@ async function hydrateSavedMedia() {
     posts.length = 0;
     items.forEach(item => {
       commentsStore[item.id] = commentsStore[item.id] || [];
-      const itemOwner = item.ownerId || item.user || '';
-      if (itemOwner && itemOwner !== currentUser.userId) return;
+      const itemOwner = item.ownerId || item.user || currentUser.userId;
       posts.push({
         id: item.id,
-        user: item.user || currentUser.userId,
+        user: item.user || itemOwner,
+        ownerId: itemOwner,
         mediaType: item.mediaType || 'emoji',
         emoji: item.emoji || '💛',
         mediaUrl: item.mediaUrl || '',
@@ -2998,11 +2998,7 @@ function renderFeed() {
         <p>Real users ke posts yahan दिखाई देंगे।</p>
       </div>
     `;
-    profileGridEl.innerHTML = `
-      <div class="empty-state" style="padding:30px 20px">
-        <p>Aapne abhi tak koi post share nahi kiya hai.</p>
-      </div>
-    `;
+    renderProfileMediaSection();
     return;
   }
 
@@ -3017,7 +3013,7 @@ function renderFeed() {
       </div>
     `;
     exploreEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><h4>Nothing to explore yet</h4><p>Real users ke posts yahan dikhenge.</p></div>`;
-    profileGridEl.innerHTML = `<div class="empty-state" style="padding:30px 20px"><p>Aapne abhi tak koi photo post nahi ki hai.</p></div>`;
+    renderProfileMediaSection();
     return;
   }
   feedEl.innerHTML = imagePosts.map((p) => {
@@ -3062,7 +3058,7 @@ function renderFeed() {
 
   const gridHtml = `<div class="grid">` + imagePosts.map(p => `<div class="tile">${p.mediaUrl ? `<img src="${p.mediaUrl}" alt="Tile" style="width:100%;height:100%;object-fit:cover">` : p.emoji}</div>`).join('') + `</div>`;
   exploreEl.innerHTML = gridHtml;
-  profileGridEl.innerHTML = gridHtml;
+  renderProfileMediaSection();
 }
 
 function toggleLike(idx, onlyLike = false) {
@@ -3196,6 +3192,36 @@ function updateHeaderTitle(pageId) {
   }
 }
 
+function stopAllReelsPlayback() {
+  document.querySelectorAll('#reels video').forEach(v => {
+    try { v.pause(); v.currentTime = 0; } catch {}
+  });
+}
+
+function syncReelsPlayback() {
+  const reelPageActive = document.getElementById('reel')?.classList.contains('active');
+  const videos = Array.from(document.querySelectorAll('#reels video'));
+  if (!reelPageActive) {
+    videos.forEach(v => { try { v.pause(); } catch {} });
+    return;
+  }
+  const container = document.getElementById('reels');
+  const cRect = container ? container.getBoundingClientRect() : null;
+  videos.forEach(v => {
+    const r = v.getBoundingClientRect();
+    const visible = !cRect || (r.top >= cRect.top - 120 && r.bottom <= cRect.bottom + 180);
+    if (visible) {
+      v.muted = false;
+      const p = v.play();
+      if (p && p.catch) {
+        p.catch(() => { v.muted = true; v.play().catch(() => {}); });
+      }
+    } else {
+      try { v.pause(); } catch {}
+    }
+  });
+}
+
 function openPage(id, btn) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -3206,6 +3232,11 @@ function openPage(id, btn) {
   if (btn) {
     document.querySelectorAll('.nav').forEach(n => n.classList.remove('active'));
     btn.classList.add('active');
+  }
+  if (id === 'reel') {
+    setTimeout(syncReelsPlayback, 60);
+  } else {
+    stopAllReelsPlayback();
   }
 }
 
@@ -4547,6 +4578,84 @@ window.gsVerifyOtpCode = async function() {
     }
   });
 })();
+
+
+function renderProfileMediaSection() {
+  const profileGridEl = document.getElementById('profileGrid');
+  if (!profileGridEl) return;
+  const myItems = posts.filter(p => (p.ownerId || p.user) === currentUser.userId);
+  const postCountEl = document.getElementById('postCount');
+  if (postCountEl) postCountEl.innerText = String(myItems.length);
+
+  if (!myItems.length) {
+    profileGridEl.innerHTML = `
+      <div class="empty-state" style="padding:30px 20px">
+        <p>Aapne abhi tak koi post ya reel share nahi ki hai.</p>
+      </div>
+    `;
+    return;
+  }
+
+  profileGridEl.innerHTML = `
+    <div style="padding:0 15px 8px;font-size:12.5px;color:var(--gold-bright);font-weight:700">Posts &amp; Reels (${myItems.length})</div>
+    <div class="grid">` + myItems.map(item => {
+      const isVid = item.mediaType === 'video' && item.mediaUrl;
+      const thumb = isVid
+        ? `<video src="${item.mediaUrl}" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
+        : (item.mediaUrl ? `<img src="${item.mediaUrl}" alt="Media" style="width:100%;height:100%;object-fit:cover">` : item.emoji);
+      return `
+        <div class="tile" style="position:relative">
+          ${thumb}
+          <div style="position:absolute;left:4px;right:4px;bottom:4px;display:flex;gap:4px;justify-content:space-between">
+            <button type="button" onclick="event.stopPropagation();editCloudItem('${item.id}')" style="background:rgba(13,11,16,0.85);color:#ffd27d;font-size:10px;padding:3px 6px;border-radius:6px;font-weight:700">Edit</button>
+            <button type="button" onclick="event.stopPropagation();deleteCloudItem('${item.id}')" style="background:rgba(120,20,45,0.9);color:#fff;font-size:10px;padding:3px 6px;border-radius:6px;font-weight:700">Del</button>
+          </div>
+        </div>
+      `;
+    }).join('') + `</div>
+  `;
+}
+
+async function editCloudItem(itemId) {
+  const item = posts.find(p => p.id === itemId);
+  if (!item) return;
+  const nextCaption = prompt('Update caption:', item.caption || '');
+  if (nextCaption === null) return;
+  const cleanCaption = nextCaption.trim() || item.caption;
+  item.caption = cleanCaption;
+  const cfg = loadCloudConfig();
+  if (cfg.dbUrl) {
+    try {
+      await fetch(`${cfg.dbUrl}/gupshup_social/items/${itemId}/caption.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cleanCaption)
+      });
+    } catch {}
+  }
+  renderFeed();
+  renderDynamicReels();
+  showToast('Caption updated ✨');
+}
+
+async function deleteCloudItem(itemId) {
+  if (!confirm('Is post/reel ko delete karna hai?')) return;
+  const idx = posts.findIndex(p => p.id === itemId);
+  if (idx !== -1) posts.splice(idx, 1);
+  const cfg = loadCloudConfig();
+  if (cfg.dbUrl) {
+    try {
+      await fetch(`${cfg.dbUrl}/gupshup_social/items/${itemId}.json`, { method: 'DELETE' });
+    } catch {}
+  }
+  renderFeed();
+  renderDynamicReels();
+  showToast('Deleted 🗑️');
+}
+
+document.getElementById('reels')?.addEventListener('scroll', () => {
+  setTimeout(syncReelsPlayback, 120);
+}, { passive: true });
 
 </script>
 </body>

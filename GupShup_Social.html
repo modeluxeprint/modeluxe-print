@@ -3543,7 +3543,7 @@ function renderChats(list = realUsers) {
       : '';
 
     return `
-      <div class="chatrow" onclick="openSearchedUser('${safeId}')">
+      <div class="chatrow" onclick="openDirectChatById('${safeId}')">
         <div class="avatar-wrap">
           <div class="avatar">${u.avatar ? `<img src="${u.avatar}" alt="${u.name}">` : (u.name || safeId)[0].toUpperCase()}</div>
           ${(showActivityStatus && u.online) ? '<span class="active-dot"></span>' : ''}
@@ -5097,6 +5097,30 @@ document.getElementById('reels')?.addEventListener('scroll', () => {
     e.preventDefault();
   }, { passive: false });
 })();
+
+
+function openDirectChatById(userId) {
+  const cleanId = String(userId || '').replace(/^@/, '').trim();
+  if (!cleanId) return;
+  const accounts = loadAccounts();
+  const found = accounts.find(a => a.userId.toLowerCase() === cleanId.toLowerCase()) ||
+    realUsers.find(u => u.userId.toLowerCase() === cleanId.toLowerCase());
+  const targetName = (found && found.name) || cleanId;
+  const targetAvatar = (found && found.avatar) || '';
+  const targetOnline = Boolean(found && found.online);
+  const targetLast = (found && found.lastActiveAt) || Date.now();
+
+  document.getElementById('chatUser').innerText = `@${cleanId} • ${targetName}`;
+  const hAv = document.getElementById('chatHeaderAvatar');
+  if (hAv) renderAvatarContent(hAv, targetAvatar, targetName);
+  document.getElementById('chatHeaderDot').style.display = (showActivityStatus && targetOnline) ? 'block' : 'none';
+  document.getElementById('chatUserStatus').innerText = formatLastActive({ online: targetOnline, lastActiveAt: targetLast });
+  document.getElementById('chatUserStatus').style.color = targetOnline ? 'var(--green)' : 'var(--muted)';
+  activeChatPeerId = cleanId;
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('chatView').classList.add('show');
+  startChatPolling(activeChatPeerId);
+}
 
 </script>
 

@@ -2034,11 +2034,11 @@ body.theme-tiranga .switch input:checked + .slider {
         </div>
 
         <div class="gs-auth-tabs">
-          <button type="button" class="gs-auth-tab active" id="tabAuthEmail" onclick="gsSetAuthMethod('email')">Email OTP</button>
-          <button type="button" class="gs-auth-tab" id="tabAuthPhone" onclick="gsSetAuthMethod('phone')">Mobile OTP</button>
+          <button type="button" class="gs-auth-tab" id="tabAuthEmail" onclick="gsSetAuthMethod('email')">Email OTP</button>
+          <button type="button" class="gs-auth-tab active" id="tabAuthPhone" onclick="gsSetAuthMethod('phone')">Mobile OTP</button>
         </div>
 
-        <div id="authPhoneWrap" style="display:none">
+        <div id="authPhoneWrap" style="display:block">
           <div class="gs-field-label">Mobile Number (India +91)</div>
           <div class="gs-input-wrap">
             <span style="color:var(--gold-bright);font-weight:800">+91</span>
@@ -2046,7 +2046,7 @@ body.theme-tiranga .switch input:checked + .slider {
           </div>
         </div>
 
-        <div id="authEmailWrap">
+        <div id="authEmailWrap" style="display:none">
           <div class="gs-field-label">Email</div>
           <div class="gs-input-wrap">
             <span style="color:var(--muted)">✉</span>
@@ -2351,14 +2351,13 @@ function saveAccounts(list) {
 }
 
 function initAccounts() {
-  const activeId = sessionStorage.getItem(SESSION_ACTIVE_ID_KEY) || ('gs_' + Math.floor(100000 + Math.random() * 900000));
-  sessionStorage.setItem(SESSION_ACTIVE_ID_KEY, activeId);
+  const activeId = sessionStorage.getItem(SESSION_ACTIVE_ID_KEY) || '';
   return {
     userId: activeId,
-    name: 'Your Name',
-    bio: 'Welcome to GupShup Social ✨',
-    online: true,
-    lastActiveAt: Date.now()
+    name: '',
+    bio: '',
+    online: false,
+    lastActiveAt: 0
   };
 }
 
@@ -2668,6 +2667,9 @@ async function saveCloudComment(targetId, commentObj) {
 async function syncCloudAccountsAndPresence() {
   const cfg = loadCloudConfig();
   if (!cfg.dbUrl) return;
+  if (sessionStorage.getItem(GS_AUTH_SESSION_KEY) !== '1' || !currentUser.userId || /^gs_\d+$/i.test(currentUser.userId)) {
+    return;
+  }
   try {
     const safeId = encodeURIComponent(currentUser.userId);
     await fetch(`${cfg.dbUrl}/gupshup_social/users/${safeId}.json`, {
@@ -4305,7 +4307,9 @@ function gsShowAuthStep(stepId) {
 function gsOpenAuthGate(force = false) {
   const overlay = document.getElementById('gsAuthOverlay');
   if (!overlay) return;
-  if (!force && sessionStorage.getItem(GS_AUTH_SESSION_KEY) === '1') {
+  const verified = sessionStorage.getItem(GS_AUTH_SESSION_KEY) === '1';
+  const hasRealId = Boolean(currentUser.userId && !/^gs_\d+$/i.test(currentUser.userId));
+  if (!force && verified && hasRealId) {
     overlay.classList.remove('show');
     return;
   }
@@ -4574,8 +4578,21 @@ async function gsCompleteLogin() {
   showToast(`Logged in as @${currentUser.userId} ✨`);
 }
 
-function gsLogout() {
+async function gsLogout() {
+  const cfg = loadCloudConfig();
+  if (cfg.dbUrl && currentUser.userId && !/^gs_\d+$/i.test(currentUser.userId)) {
+    try {
+      await fetch(`${cfg.dbUrl}/gupshup_social/users/${encodeURIComponent(currentUser.userId)}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ online: false, lastActiveAt: Date.now() })
+      });
+    } catch {}
+  }
   sessionStorage.removeItem(GS_AUTH_SESSION_KEY);
+  sessionStorage.removeItem(SESSION_ACTIVE_ID_KEY);
+  currentUser.userId = '';
+  currentUser.handle = '';
   gsOpenAuthGate(true);
 }
 
@@ -4598,7 +4615,7 @@ gsOpenAuthGate(false);
 
 // StartMessaging SMS OTP Integration for GupShup Social
 const GS_SM_CFG_KEY = 'gupshup_startmsg_cfg_v1';
-let gsAuthMethod = 'email';
+let gsAuthMethod = 'phone';
 let gsSmRequestId = '';
 
 const DEFAULT_STARTMSG_CONFIG = {

@@ -3408,29 +3408,122 @@ function openSearchedUser(userId) {
   document.getElementById('chatHeaderDot').style.display = (showActivityStatus && targetOnline) ? 'block' : 'none';
   document.getElementById('chatUserStatus').innerText = formatLastActive({ online: targetOnline, lastActiveAt: targetLast });
   document.getElementById('chatUserStatus').style.color = targetOnline ? 'var(--green)' : 'var(--muted)';
+  activeChatPeerId = cleanId;
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatView').classList.add('show');
+  startChatPolling(activeChatPeerId);
+}
+
+let activeChatPeerId = '';
+let chatPollTimer = null;
+
+function getChatThreadId(uidA, uidB) {
+  return [String(uidA || '').toLowerCase(), String(uidB || '').toLowerCase()].sort().join('__');
+}
+
+function renderChatMessagesList(list) {
+  const box = document.getElementById('chatMessages');
+  if (!box) return;
+  const msgs = Array.isArray(list) ? list : [];
+  if (!msgs.length) {
+    box.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px 12px;font-size:12.5px">No messages yet. Say hi 👋</div>`;
+    return;
+  }
+  box.innerHTML = msgs.map(m => {
+    const isMe = m.senderId === currentUser.userId;
+    const safeText = String(m.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<div class="bubble ${isMe ? 'me' : ''}">${safeText}</div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function loadCloudMessages(peerId) {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl || !peerId || !currentUser.userId) return;
+  const threadId = getChatThreadId(currentUser.userId, peerId);
+  try {
+    const res = await fetch(`${cfg.dbUrl}/gupshup_social/messages/${encodeURIComponent(threadId)}.json`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || typeof data !== 'object') {
+      if (activeChatPeerId === peerId) renderChatMessagesList([]);
+      return;
+    }
+    const sorted = Object.values(data).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    if (activeChatPeerId === peerId) renderChatMessagesList(sorted);
+  } catch {}
+}
+
+function startChatPolling(peerId) {
+  if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+  if (!peerId) return;
+  loadCloudMessages(peerId);
+  chatPollTimer = setInterval(() => {
+    if (document.getElementById('chatView')?.classList.contains('show') && activeChatPeerId === peerId) {
+      loadCloudMessages(peerId);
+    }
+  }, 2500);
 }
 
 function openChat(i) {
   const u = realUsers[i];
   if (!u) return;
+  activeChatPeerId = u.userId;
   document.getElementById('chatUser').innerText = u.name;
-  document.getElementById('chatHeaderAvatar').innerText = u.name[0].toUpperCase();
+  const hAv = document.getElementById('chatHeaderAvatar');
+  if (hAv) renderAvatarContent(hAv, u.avatar || '', u.name);
   document.getElementById('chatHeaderDot').style.display = (showActivityStatus && u.online) ? 'block' : 'none';
   document.getElementById('chatUserStatus').innerText = formatLastActive(u);
   document.getElementById('chatUserStatus').style.color = u.online ? 'var(--green)' : 'var(--muted)';
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatView').classList.add('show');
+  startChatPolling(activeChatPeerId);
 }
 
-function closeChat() { document.getElementById('chatView').classList.remove('show'); }
+function closeChat() {
+  if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+  activeChatPeerId = '';
+  document.getElementById('chatView').classList.remove('show');
+}
 
-function sendMsg() {
+async function sendMsg() {
   const inp = document.getElementById('msgInput');
-  if (!inp.value.trim()) return;
-  document.getElementById('chatMessages').innerHTML += `<div class="bubble me">${inp.value}</div>`;
+  const text = (inp.value || '').trim();
+  if (!text) return;
+  if (!activeChatPeerId) {
+    showToast('Pehle kisi user ka chat open karein');
+    return;
+  }
+  const msgObj = {
+    id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    senderId: currentUser.userId,
+    receiverId: activeChatPeerId,
+    text,
+    createdAt: Date.now()
+  };
+  const box = document.getElementById('chatMessages');
+  const safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  box.innerHTML += `<div class="bubble me">${safeText}</div>`;
+  box.scrollTop = box.scrollHeight;
   inp.value = '';
+
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl) {
+    showToast('Cloud DB disconnected');
+    return;
+  }
+  const threadId = getChatThreadId(currentUser.userId, activeChatPeerId);
+  try {
+    const res = await fetch(`${cfg.dbUrl}/gupshup_social/messages/${encodeURIComponent(threadId)}/${msgObj.id}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(msgObj)
+    });
+    if (!res.ok) throw new Error('DB write failed');
+    await loadCloudMessages(activeChatPeerId);
+  } catch {
+    showToast('Message cloud me save nahi ho paya — DB rules check karein');
+  }
 }
 
 function syncProfileUI() {
@@ -3694,6 +3787,13 @@ function saveAccountProfile() {
 
   saveAccounts(accounts);
   localStorage.setItem(STORAGE_ACTIVE_ID_KEY, cleanId);
+  const authUsers = gsLoadAuthUsers();
+  const matchedEmail = Object.keys(authUsers).find(k => gsGetIdentityKey(k) === currentUser.userId || (accounts.find(a => a.userId === cleanId)?.email || '').toLowerCase() === k);
+  if (matchedEmail) {
+    const authMap = gsLoadAuthMap();
+    authMap[matchedEmail] = cleanId;
+    gsSaveAuthMap(authMap);
+  }
   currentUser.userId = cleanId;
   currentUser.handle = cleanId;
   currentUser.name = nameVal;
@@ -4088,23 +4188,50 @@ function gsGetIdentityKey(identifier) {
   return 'u_' + clean;
 }
 
-function gsCompleteLogin() {
+const GS_AUTH_MAP_KEY = 'gupshup_auth_id_map_v1';
+function gsLoadAuthMap() {
+  try { return JSON.parse(localStorage.getItem(GS_AUTH_MAP_KEY) || '{}'); } catch { return {}; }
+}
+function gsSaveAuthMap(m) {
+  localStorage.setItem(GS_AUTH_MAP_KEY, JSON.stringify(m));
+}
+
+async function gsFetchCloudUserProfile(userId) {
+  const cfg = loadCloudConfig();
+  if (!cfg.dbUrl || !userId) return null;
+  try {
+    const res = await fetch(`${cfg.dbUrl}/gupshup_social/users/${encodeURIComponent(userId)}.json`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data && typeof data === 'object') ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function gsCompleteLogin() {
   sessionStorage.setItem(GS_AUTH_SESSION_KEY, '1');
-  const idKey = gsGetIdentityKey(gsPendingAuth.email || currentUser.userId);
+  const contactKey = (gsPendingAuth.email || '').trim().toLowerCase();
+  const authMap = gsLoadAuthMap();
+  const defaultIdKey = gsGetIdentityKey(contactKey || currentUser.userId);
+  const idKey = (contactKey && authMap[contactKey]) ? authMap[contactKey] : defaultIdKey;
+
   const authUsers = gsLoadAuthUsers();
-  const savedAuth = authUsers[(gsPendingAuth.email || '').toLowerCase()] || {};
+  const savedAuth = authUsers[contactKey] || {};
   const accounts = loadAccounts();
-  let accIdx = accounts.findIndex(a => a.userId === idKey);
+  let accIdx = accounts.findIndex(a => a.userId === idKey || (contactKey && (a.email || '').toLowerCase() === contactKey));
+
+  const cloudProfile = await gsFetchCloudUserProfile(idKey);
 
   if (accIdx === -1) {
-    const digits = (gsPendingAuth.email || '').replace(/[^0-9]/g, '');
-    const defaultName = gsPendingAuth.name || savedAuth.name || (digits.length >= 10 ? `Member ${digits.slice(-4)}` : 'GupShup User');
+    const digits = contactKey.replace(/[^0-9]/g, '');
+    const defaultName = (cloudProfile && cloudProfile.name) || gsPendingAuth.name || savedAuth.name || (digits.length >= 10 ? `Member ${digits.slice(-4)}` : 'GupShup User');
     accounts.push({
-      userId: idKey,
+      userId: (cloudProfile && cloudProfile.userId) || idKey,
       name: defaultName,
-      bio: 'Welcome to GupShup Social ✨',
-      avatar: '',
-      email: gsPendingAuth.email || '',
+      bio: (cloudProfile && cloudProfile.bio) || 'Welcome to GupShup Social ✨',
+      avatar: (cloudProfile && cloudProfile.avatar) || '',
+      email: contactKey || '',
       online: true,
       lastActiveAt: Date.now()
     });
@@ -4112,12 +4239,21 @@ function gsCompleteLogin() {
   } else {
     accounts[accIdx].online = true;
     accounts[accIdx].lastActiveAt = Date.now();
-    if (gsPendingAuth.name && gsPendingAuth.isSignup) {
+    if (cloudProfile) {
+      if (cloudProfile.name) accounts[accIdx].name = cloudProfile.name;
+      if (cloudProfile.bio) accounts[accIdx].bio = cloudProfile.bio;
+      if (cloudProfile.avatar) accounts[accIdx].avatar = cloudProfile.avatar;
+    }
+    if (gsPendingAuth.name && gsPendingAuth.isSignup && !cloudProfile?.name) {
       accounts[accIdx].name = gsPendingAuth.name;
     }
-    if (gsPendingAuth.email) {
-      accounts[accIdx].email = gsPendingAuth.email;
-    }
+    if (contactKey) accounts[accIdx].email = contactKey;
+  }
+
+  const resolvedId = accounts[accIdx].userId;
+  if (contactKey) {
+    authMap[contactKey] = resolvedId;
+    gsSaveAuthMap(authMap);
   }
 
   accounts.forEach((a, i) => {
@@ -4125,7 +4261,7 @@ function gsCompleteLogin() {
   });
 
   saveAccounts(accounts);
-  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, idKey);
+  localStorage.setItem(STORAGE_ACTIVE_ID_KEY, resolvedId);
 
   const activeAccount = accounts[accIdx];
   currentUser.userId = activeAccount.userId;
@@ -4351,6 +4487,66 @@ window.gsVerifyOtpCode = async function() {
     errEl.textContent = "Let's try again — SMS OTP verify nahi hua.";
   }
 };
+
+
+// Phone Navigation Back Button Support (Modals -> Chat -> Page Stack)
+(function initMobileBackButton() {
+  const gsNavStack = ['home'];
+  let gsSuppressPush = false;
+
+  const origOpenPage = window.openPage;
+  if (typeof origOpenPage === 'function') {
+    window.openPage = function(id, btn) {
+      origOpenPage(id, btn);
+      if (!gsSuppressPush && id) {
+        if (gsNavStack[gsNavStack.length - 1] !== id) {
+          gsNavStack.push(id);
+          try { history.pushState({ gsPage: id, ts: Date.now() }, '', ''); } catch {}
+        }
+      }
+    };
+  }
+
+  try { history.replaceState({ gsPage: 'home', ts: Date.now() }, '', ''); } catch {}
+
+  window.addEventListener('popstate', function() {
+    const authOverlay = document.getElementById('gsAuthOverlay');
+    if (authOverlay && authOverlay.classList.contains('show')) {
+      const otpStep = document.getElementById('authStepOtp');
+      if (otpStep && otpStep.classList.contains('active')) {
+        gsBackToLogin();
+        try { history.pushState({ gsAuth: 'login' }, '', ''); } catch {}
+        return;
+      }
+    }
+
+    const openModal = Array.from(document.querySelectorAll('.modal.show')).pop();
+    if (openModal) {
+      openModal.classList.remove('show');
+      if (openModal.id === 'uploadModal') stopLiveCamera();
+      try { history.pushState({ gsModalClosed: true }, '', ''); } catch {}
+      return;
+    }
+
+    const chatView = document.getElementById('chatView');
+    if (chatView && chatView.classList.contains('show')) {
+      closeChat();
+      try { history.pushState({ gsChatClosed: true }, '', ''); } catch {}
+      return;
+    }
+
+    if (gsNavStack.length > 1) {
+      gsNavStack.pop();
+      const prevPage = gsNavStack[gsNavStack.length - 1] || 'home';
+      const navButtons = Array.from(document.querySelectorAll('.nav'));
+      const pageOrder = ['home', 'reel', 'chat', 'search', 'profile'];
+      const navIdx = pageOrder.indexOf(prevPage);
+      gsSuppressPush = true;
+      origOpenPage(prevPage, navIdx >= 0 ? navButtons[navIdx] : null);
+      gsSuppressPush = false;
+    }
+  });
+})();
 
 </script>
 </body>
